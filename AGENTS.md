@@ -40,6 +40,7 @@ commits and docs in English (README also has a Dutch version).
 - [x] v0.1.0-beta.2 released 2026-12-25.
 - [x] Update through the app verified on the test PC (beta1 -> beta2).
 - [x] v0.1.0-beta.3 released 2026-12-25 (restart and quit buttons).
+- [x] v0.1.0-beta.4 released 2026-12-25 (more controls and the features from user reports).
 - [ ] On the test PC: Automatic (BIOS) switch-back, suspend, role "gpu" on pwm4.
 - [ ] README "Verified on real hardware" once those are done.
 - [x] Real fan control confirmed on all 5 board headers (beta1). pwm4 is most likely the case fan
