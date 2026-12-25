@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fansmith
+Comment=Start Fansmith at login
+Comment[nl]=Fansmith starten bij het inloggen
+Exec=fansmith --autostart
+Icon=io.github.theroyalcaptain.Fansmith
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
