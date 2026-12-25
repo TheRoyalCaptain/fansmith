@@ -21,13 +21,16 @@ Beheer de fans van je computer met profielen op Ubuntu. [English version](README
 
 ## Installeren
 
-Ubuntu 24.04 of nieuwer. Download de `.deb` en `SHA256SUMS` van de
-[releasepagina](https://github.com/TheRoyalCaptain/fansmith/releases) en voer uit:
+Ubuntu 24.04 of nieuwer. Eén commando in een terminal:
 
 ```sh
-sha256sum -c SHA256SUMS
-sudo apt install ./fansmith_*_all.deb
+wget -qO- https://raw.githubusercontent.com/TheRoyalCaptain/fansmith/main/install.sh | sudo sh
 ```
+
+Dit voegt de ondertekende APT-repository toe en installeert de app. Lees gerust eerst
+[install.sh](install.sh). Liever geen script naar `sudo` sturen? Download de `.deb` en
+`SHA256SUMS` van de [releasepagina](https://github.com/TheRoyalCaptain/fansmith/releases), voer
+`sha256sum -c SHA256SUMS` uit en daarna `sudo apt install ./fansmith_*_all.deb`.
 
 Open **Fansmith** via het appmenu. De BIOS blijft de baas totdat je een profiel kiest; daarna
 volgen alle ondersteunde fans dat profiel, zonder instellen. Geef daarna bij **Fans** aan wat elke

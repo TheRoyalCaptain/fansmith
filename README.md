@@ -21,13 +21,16 @@ Control your computer fans with profiles on Ubuntu. [Nederlandse versie](README.
 
 ## Install
 
-Needs Ubuntu 24.04 or newer. Download the `.deb` and `SHA256SUMS` from the
-[releases page](https://github.com/TheRoyalCaptain/fansmith/releases), then:
+Needs Ubuntu 24.04 or newer. One command in a terminal:
 
 ```sh
-sha256sum -c SHA256SUMS
-sudo apt install ./fansmith_*_all.deb
+wget -qO- https://raw.githubusercontent.com/TheRoyalCaptain/fansmith/main/install.sh | sudo sh
 ```
+
+It adds the signed APT repository and installs the app. Read [install.sh](install.sh) first if you
+like. Prefer not to pipe a script into `sudo`? Download the `.deb` and `SHA256SUMS` from the
+[releases page](https://github.com/TheRoyalCaptain/fansmith/releases), run `sha256sum -c SHA256SUMS`
+and then `sudo apt install ./fansmith_*_all.deb`.
 
 Open **Fansmith** from the app menu. The BIOS stays in charge until you pick a profile; then all
 supported fans follow it, without any setup. Afterwards, tell Fansmith under **Fans** what each fan
