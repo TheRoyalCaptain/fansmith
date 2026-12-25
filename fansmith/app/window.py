@@ -133,6 +133,8 @@ class Window(Adw.ApplicationWindow):
         header = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=self.stack,
                                                              policy=Adw.ViewSwitcherPolicy.WIDE))
         self.banner = Adw.Banner()
+        self.banner.connect("button-clicked", lambda _b: self.restart())
+        self.restart_requested = False
         view = Adw.ToolbarView()
         view.add_top_bar(header)
         view.add_top_bar(self.banner)
@@ -143,6 +145,11 @@ class Window(Adw.ApplicationWindow):
         self.source = GLib.timeout_add_seconds(1, self.refresh)
         self.connect("close-request", self._closing)
         self.refresh()
+
+    def restart(self):
+        """Close and start the app again, e.g. to load a new version."""
+        self.restart_requested = True
+        self.close()
 
     def _closing(self, *_args):
         GLib.source_remove(self.source)
@@ -184,8 +191,10 @@ class Window(Adw.ApplicationWindow):
         stalled = [fan_name(f) for f in state["fans"] if f["stalled"] or f["faulted"]]
         if stalled:
             texts.insert(0, _("Check this fan: {names}").format(names=", ".join(stalled)))
-        if state["version"] != __version__:
-            texts.insert(0, _("Fansmith was updated. Close and reopen the app."))
+        updated = state["version"] != __version__
+        if updated:
+            texts.insert(0, _("Fansmith was updated. Restart the app."))
+        self.banner.set_button_label(_("Restart") if updated else "")
         self.banner.set_title(" ".join(texts))
         self.banner.set_revealed(bool(texts))
 
@@ -748,6 +757,18 @@ class Window(Adw.ApplicationWindow):
             "set_critical", cpu=int(rows["cpu"].get_value()), gpu=int(rows["gpu"].get_value())))
         safety.add(apply)
         page.add(safety)
+
+        application = Adw.PreferencesGroup(
+            title=_("App"), description=_("The fans stay controlled when the app is closed."))
+        row = Adw.ActionRow(title=_("This window"))
+        restart = Gtk.Button(label=_("Restart"), valign=Gtk.Align.CENTER)
+        restart.connect("clicked", lambda _b: self.restart())
+        leave = Gtk.Button(label=_("Quit"), valign=Gtk.Align.CENTER)
+        leave.connect("clicked", lambda _b: self.close())
+        row.add_suffix(restart)
+        row.add_suffix(leave)
+        application.add(row)
+        page.add(application)
 
         about = Adw.PreferencesGroup(title=_("Help"))
         row = Adw.ActionRow(title=_("Documentation and bug reports"), subtitle=URL,
