@@ -63,7 +63,7 @@ class Package(unittest.TestCase):
 
         result = apt("apt-get", "update")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Candidate: 0.1.0", apt("apt-cache", "policy", "fansmith").stdout)
+        self.assertIn("Candidate: 0.1.0~", apt("apt-cache", "policy", "fansmith").stdout)
         signed = self.tmp / "repo/InRelease"
         signed.write_text(signed.read_text().replace("Origin: Fansmith", "Origin: Evil"))
         shutil.rmtree(state / "lists")

@@ -11,9 +11,13 @@ HYSTERESIS = 3         # °C the temperature must drop before a fan slows down
 RAMP_DOWN = 5          # % per tick
 COOL_MARGIN = 5        # °C below critical before an emergency ends
 COOL_TICKS = 10
+RPM_EVERY = 3           # ticks between corrections, fans need time to spin up or down
+RPM_STEP = 5            # largest correction in %
 TEST_HIGH_TICKS = 6
 TEST_LOW_TICKS = 8
 TEST_ANSWER_TICKS = 300  # a finished test that is never answered expires
+TEST_START_BELOW = 65    # °C: the other fans stop during a test, so only when cool
+TEST_ABORT_AT = 75
 RESCAN_TICKS = 10        # finds drivers that load late
 
 
@@ -154,7 +158,10 @@ class Controller:
         return [s.id for s in chosen if s]
 
     def curve_for(self, fan_id, profile_id=None):
-        """{sensors, points} that a profile uses for a fan, or None for the BIOS profile."""
+        """What a profile does with a fan: {sensors, points}, {percent} or {rpm}.
+
+        None for the BIOS profile.
+        """
         profile_id = profile_id or self.config["active"]
         if profile_id == "auto":
             return None
@@ -162,6 +169,8 @@ class Controller:
         custom = self.config["profiles"].get(profile_id)
         entry = custom["fans"].get(fan_id) if custom else None
         if entry:
+            if "points" not in entry:
+                return dict(entry)
             return {"sensors": entry["sensors"] or self.default_sensors(role),
                     "points": entry["points"]}
         base = custom["base"] if custom else profile_id
@@ -189,6 +198,22 @@ class Controller:
             wanted = max(wanted, previous[0] - RAMP_DOWN)
         return wanted, temp
 
+    def _towards_rpm(self, fan, wanted):
+        """Nudge the duty until the tachometer reads the wanted speed."""
+        rpm = fan.rpm()
+        if rpm is None:
+            return 100  # no feedback: never guess a speed
+        floor = self.floor(fan.id)
+        if fan.id not in self.duty:
+            current = fan.percent()
+            return max(floor, 50 if current is None else current)
+        percent = self.duty[fan.id][0]
+        error = wanted - rpm
+        if self.ticks % RPM_EVERY == 0 and abs(error) > max(30, wanted * 0.03):
+            step = max(1, min(RPM_STEP, round(abs(error) / 50)))
+            percent += step if error > 0 else -step
+        return max(floor, min(100, percent))
+
     def _check_stall(self, fan, percent):
         rpm = fan.rpm()
         if self.settings(fan.id)["role"] == "case" or rpm is None or percent <= 0:
@@ -213,7 +238,7 @@ class Controller:
         self._read_sensors()
         self.emergency = self._critical_state()
         if self.test:
-            if self.emergency or self._test_too_hot():
+            if self.emergency or self._test_too_hot(TEST_ABORT_AT):
                 self.test = None
             else:
                 self._test_step()
@@ -226,6 +251,11 @@ class Controller:
                 continue
             if fan_id in self.faulted:
                 continue
+            if testing:
+                self._drive(fan, 0)
+                self.duty.pop(fan_id, None)
+                self.stalls.pop(fan_id, None)
+                continue
             if self.emergency:
                 self._drive(fan, 100)
                 self.duty[fan_id] = [100, None]
@@ -234,7 +264,12 @@ class Controller:
             if curve is None:
                 self._release(fan_id)
                 continue
-            percent, temp = self._target(fan_id, curve)
+            if "rpm" in curve:
+                percent, temp = self._towards_rpm(fan, curve["rpm"]), None
+            elif "percent" in curve:
+                percent, temp = max(self.floor(fan_id), curve["percent"]), None
+            else:
+                percent, temp = self._target(fan_id, curve)
             if self._check_stall(fan, percent):
                 percent, temp = 100, None
             self.duty[fan_id] = [percent, temp]
@@ -242,23 +277,27 @@ class Controller:
 
     # -- testing a fan -----------------------------------------------------------------------
 
-    def _test_too_hot(self):
+    def _test_too_hot(self, limit):
         for sensor in self.hw.sensors.values():
             temp = self.temps.get(sensor.id)
             if sensor.kind in ("cpu", "gpu") and temp is not None \
-                    and temp >= self.config["critical"][sensor.kind] - 10:
+                    and temp >= min(limit, self.config["critical"][sensor.kind] - 10):
                 return True
         return False
 
     def start_test(self, fan_id):
-        """Run a fan at full speed, then slowly, so the user can see and hear it respond."""
+        """Run a fan at full speed, then slowly, so the user can see and hear it respond.
+
+        Meanwhile every other controlled fan stops, CPU fan and pump included, so that the
+        tested one can be told apart. This lasts seconds and only happens while cool.
+        """
         fan = self._fan(fan_id)
         if not fan.controllable:
             raise FansmithError("read_only")
         if self.test and not self.test["phase"] == "done":
             raise FansmithError("test_running")
         self._read_sensors()
-        if self._critical_state() or self._test_too_hot():
+        if self._critical_state() or self._test_too_hot(TEST_START_BELOW):
             raise FansmithError("too_hot")
         self.faulted.discard(fan_id)
         self._release(fan_id)

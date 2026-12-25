@@ -1,6 +1,6 @@
 """Fansmith: fan profiles for Linux desktops."""
 
-__version__ = "0.1.0~beta1"
+__version__ = "0.1.0~beta2"
 APP_ID = "io.github.theroyalcaptain.Fansmith"
 BUS_PATH = "/io/github/theroyalcaptain/Fansmith"
 URL = "https://github.com/TheRoyalCaptain/fansmith"

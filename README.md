@@ -15,6 +15,8 @@ Control your computer fans with profiles on Ubuntu. [Nederlandse versie](README.
 - Live temperatures, fan speeds and the active profile
 - Silent, Balanced, Performance and Automatic (BIOS), plus your own profiles with import/export
 - A curve per fan with draggable points and the temperature sensors you choose
+- Or a fixed percentage or target rpm, per fan or for all fans at once (ignores temperature until
+  the safety limit; needs a speed reading for rpm)
 - Roles (CPU cooler, pump, graphics card cooling, case fan) that decide the lowest speed
 - English and Dutch, following the system language
 - Updates: install automatically, download only, or not at all
@@ -73,8 +75,10 @@ protection. Avoid `force_id`, `fix_pwm_polarity`, `ignore_resource_conflict` and
 - The original state of a fan is recorded before the first change and put back when the service
   stops, fails or crashes. If that fails, the fan runs at 100 %.
 - A failing sensor or a critical temperature means 100 %.
-- CPU fans and pumps never stop. A fan without a role never runs below 50 %, which may still be
+- CPU fans and pumps never stop, except during a fan test. A fan without a role never runs below 50 %, which may still be
   too low for some pumps (set the role to Pump for 60 %).
+- While you test a fan, all other controlled fans stop for about 15 seconds, CPU fan and pump
+  included. A test only starts below 65 °C and is aborted at 75 °C.
 - Before sleep the fans go back to the BIOS; afterwards your profile returns.
 
 ## Known limits and risks
