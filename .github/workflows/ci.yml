@@ -35,3 +35,9 @@ jobs:
           systemctl is-active fansmith.service
           busctl call io.github.theroyalcaptain.Fansmith /io/github/theroyalcaptain/Fansmith io.github.theroyalcaptain.Fansmith Call ss get_state '{}' >/dev/null
           sudo apt-get purge -y fansmith
+      - name: One-command install of the published release
+        run: |
+          cat install.sh | sudo sh
+          sleep 5
+          systemctl is-active fansmith.service
+          sudo apt-get purge -y fansmith
