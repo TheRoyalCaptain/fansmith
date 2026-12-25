@@ -1,0 +1,84 @@
+# Fansmith
+
+Beheer de fans van je computer met profielen op Ubuntu. [English version](README.md)
+
+> **Bèta.** Getest met nagebootste hardware; resultaten op echte hardware staan hieronder. Als er
+> iets misgaat met fanregeling kan een computer oververhitten. Gebruik op eigen risico.
+
+![Overzicht](docs/screenshots/nl/overview.png)
+![Fancurve](docs/screenshots/nl/fans.png)
+
+*De schermafbeeldingen komen uit de ingebouwde demo met nagebootste hardware.*
+
+## Mogelijkheden
+
+- Live temperaturen, toerentallen en het actieve profiel
+- Stil, Gebalanceerd, Prestaties en Automatisch (BIOS), plus eigen profielen met import/export
+- Een curve per fan met versleepbare punten en zelfgekozen temperatuursensoren
+- Rollen (CPU-koeler, pomp, koeling videokaart, kastfan) die de laagste snelheid bepalen
+- Engels en Nederlands, volgens de systeemtaal
+- Updates: automatisch installeren, alleen downloaden of helemaal niet
+
+## Installeren
+
+Ubuntu 24.04 of nieuwer. Download de `.deb` en `SHA256SUMS` van de
+[releasepagina](https://github.com/TheRoyalCaptain/fansmith/releases) en voer uit:
+
+```sh
+sha256sum -c SHA256SUMS
+sudo apt install ./fansmith_*_all.deb
+```
+
+Open **Fansmith** via het appmenu. Er wordt niets geregeld totdat je een fan hebt getest en hebt
+bevestigd dat hij reageerde.
+
+## Verwijderen
+
+```sh
+sudo apt remove fansmith    # geeft de fans terug aan de BIOS
+sudo apt purge fansmith     # verwijdert ook instellingen en profielen
+```
+
+## Updates
+
+Het pakket voegt een eigen ondertekende APT-repository toe. Kies bij **Instellingen** wat er met
+een nieuwe versie gebeurt. Zelf installeren kan met de knop in de app of met `sudo apt upgrade`;
+ook Ubuntu's Software-updater kan de nieuwe versie aanbieden.
+
+## Hardware
+
+| Hardware | Ondersteuning |
+|---|---|
+| Moederbordchips van ITE (`it87`), Nuvoton (`nct6775`, `nct6687`), Fintek en Winbond | Regelen |
+| AMD-videokaarten met de klassieke `pwm`-interface | Regelen |
+| AMD-kaarten met een firmwarecurve (RX 7000 en nieuwer), NVIDIA, Intel | Niet geregeld |
+| Laptops | Alleen uitlezen |
+| Waterkoelers en fanhubs via USB | Niet ondersteund |
+
+**Op echte hardware gecontroleerd:** nog niets.
+
+Fansmith installeert nooit drivers. Veel Gigabyte-borden hebben de driver
+[frankcrawford/it87](https://github.com/frankcrawford/it87) nodig voordat moederbordfans
+zichtbaar zijn. Volg de uitleg daar, en onderteken bij Secure Boot de module in plaats van de
+beveiliging uit te zetten. Gebruik `force_id`, `fix_pwm_polarity`, `ignore_resource_conflict` en
+`acpi_enforce_resources=lax` niet zonder de risico's te begrijpen.
+
+## Veiligheid
+
+- De oorspronkelijke stand wordt vastgelegd vóór de eerste wijziging en teruggezet als de dienst
+  stopt, faalt of crasht. Lukt dat niet, dan draait de fan op 100%.
+- Een defecte sensor of kritieke temperatuur betekent 100%.
+- CPU-fans en pompen stoppen nooit. Een fan met onbekende rol geldt als CPU-fan.
+- Vóór slaapstand gaan de fans terug naar de BIOS; daarna komt je profiel terug.
+
+## Bekende beperkingen en risico's
+
+- Bij een vastgelopen kernel kan geen enkel programma nog ingrijpen.
+- Fans op een splitter of hub werken als één fan, en slechts één meldt zijn toerental.
+- Sommige fans kunnen niet zo langzaam draaien of stoppen als de curve aangeeft.
+- Gebruik geen tweede programma voor fanregeling tegelijk.
+- "Automatisch (BIOS)" volgt de BIOS, die de temperatuur van je videokaart mogelijk niet kent.
+
+## Licentie
+
+[GPL-3.0-or-later](LICENSE)

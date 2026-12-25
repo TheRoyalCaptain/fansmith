@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily check for a new Fansmith version
+
+[Timer]
+Unit=fansmith-update@timer.service
+OnBootSec=10min
+OnUnitActiveSec=1d
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

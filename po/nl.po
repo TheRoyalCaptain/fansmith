@@ -1,0 +1,317 @@
+# Dutch translation of Fansmith.
+msgid ""
+msgstr ""
+"Language: nl\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A fan could not be restored and runs at full speed. Restart the PC."
+msgstr "Een fan kon niet worden teruggezet en draait op volle snelheid. Start de pc opnieuw op."
+
+msgid "Above these temperatures all fans run at full speed."
+msgstr "Boven deze temperaturen draaien alle fans op volle snelheid."
+
+msgid "Active profile"
+msgstr "Actief profiel"
+
+msgid "Another test is still running."
+msgstr "Er loopt nog een andere test."
+
+msgid "Apply limits"
+msgstr "Grenzen toepassen"
+
+msgid "Automatic (BIOS)"
+msgstr "Automatisch (BIOS)"
+
+msgid "Balanced"
+msgstr "Gebalanceerd"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "CPU cooler"
+msgstr "CPU-koeler"
+
+msgid "CPU limit (°C)"
+msgstr "CPU-grens (°C)"
+
+msgid "CPU sensor failed: fans are at full speed."
+msgstr "CPU-sensor defect: de fans draaien op volle snelheid."
+
+msgid "Cancel"
+msgstr "Annuleren"
+
+msgid "Case fan"
+msgstr "Kastfan"
+
+msgid "Check now"
+msgstr "Nu controleren"
+
+msgid "Check this fan: {names}"
+msgstr "Controleer deze fan: {names}"
+
+msgid "Curve"
+msgstr "Curve"
+
+msgid "Curve saved"
+msgstr "Curve opgeslagen"
+
+msgid "Delete"
+msgstr "Verwijderen"
+
+msgid "Delete profile?"
+msgstr "Profiel verwijderen?"
+
+msgid "Do not download"
+msgstr "Niet downloaden"
+
+msgid "Documentation and bug reports"
+msgstr "Documentatie en foutmeldingen"
+
+msgid "Done. Did the fan you expect get faster and then slower?"
+msgstr "Klaar. Ging de verwachte fan sneller en daarna langzamer draaien?"
+
+msgid "Download only"
+msgstr "Alleen downloaden"
+
+msgid "Drag points. Double-click adds one, right-click removes one. The thin line is the lowest allowed speed."
+msgstr "Versleep de punten. Dubbelklik voegt er een toe, rechtsklik verwijdert. De dunne lijn is de laagst toegestane snelheid."
+
+msgid "Drive"
+msgstr "Schijf"
+
+msgid "Duplicate"
+msgstr "Dupliceren"
+
+msgid "Export"
+msgstr "Exporteren"
+
+msgid "Fan"
+msgstr "Fan"
+
+msgid "Fan curve"
+msgstr "Fancurve"
+
+msgid "Fan {number}"
+msgstr "Fan {number}"
+
+msgid "Fans"
+msgstr "Fans"
+
+msgid "Fansmith controls this fan"
+msgstr "Fansmith regelt deze fan"
+
+msgid "Full speed. Watch and listen."
+msgstr "Volle snelheid. Kijk en luister."
+
+msgid "Graphics card"
+msgstr "Videokaart"
+
+msgid "Graphics card cooling"
+msgstr "Koeling videokaart"
+
+msgid "Graphics card fan"
+msgstr "Fan van videokaart"
+
+msgid "Graphics card limit (°C)"
+msgstr "Grens videokaart (°C)"
+
+msgid "Help"
+msgstr "Hulp"
+
+msgid "Import…"
+msgstr "Importeren…"
+
+msgid "Install"
+msgstr "Installeren"
+
+msgid "Install automatically"
+msgstr "Automatisch installeren"
+
+msgid "Installed version"
+msgstr "Geïnstalleerde versie"
+
+msgid "It responded"
+msgstr "Hij reageerde"
+
+msgid "Laptop: its own controller runs the fans."
+msgstr "Laptop: de eigen regelaar stuurt de fans."
+
+msgid "May stop when cool"
+msgstr "Mag stilvallen als het koel is"
+
+msgid "Motherboard"
+msgstr "Moederbord"
+
+msgid "Name"
+msgstr "Naam"
+
+msgid "New profile"
+msgstr "Nieuw profiel"
+
+msgid "Newer AMD cards are not supported yet: read only."
+msgstr "Nieuwere AMD-kaarten worden nog niet ondersteund: alleen uitlezen."
+
+msgid "No CPU temperature found, so fans cannot be controlled safely."
+msgstr "Geen CPU-temperatuur gevonden, dus fans kunnen niet veilig geregeld worden."
+
+msgid "No CPU temperature found: readings only."
+msgstr "Geen CPU-temperatuur gevonden: alleen uitlezen."
+
+msgid "No fans were found on this computer."
+msgstr "Op deze computer zijn geen fans gevonden."
+
+msgid "No motherboard fans found. A driver may be missing."
+msgstr "Geen moederbordfans gevonden. Mogelijk ontbreekt een driver."
+
+msgid "Not controlled by Fansmith"
+msgstr "Niet geregeld door Fansmith"
+
+msgid "Not controlled yet"
+msgstr "Nog niet geregeld"
+
+msgid "Nothing changed"
+msgstr "Er veranderde niets"
+
+msgid "Now"
+msgstr "Nu"
+
+msgid "Now slower."
+msgstr "Nu langzamer."
+
+msgid "Overview"
+msgstr "Overzicht"
+
+msgid "Performance"
+msgstr "Prestaties"
+
+msgid "Permission was not given."
+msgstr "Geen toestemming gegeven."
+
+msgid "Profile exported"
+msgstr "Profiel geëxporteerd"
+
+msgid "Profiles"
+msgstr "Profielen"
+
+msgid "Pump"
+msgstr "Pomp"
+
+msgid "Rename"
+msgstr "Naam wijzigen"
+
+msgid "Rename profile"
+msgstr "Profielnaam wijzigen"
+
+msgid "Safety"
+msgstr "Veiligheid"
+
+msgid "Save"
+msgstr "Opslaan"
+
+msgid "Save curve"
+msgstr "Curve opslaan"
+
+msgid "Settings"
+msgstr "Instellingen"
+
+msgid "Silent"
+msgstr "Stil"
+
+msgid "Something went wrong ({code})."
+msgstr "Er ging iets mis ({code})."
+
+msgid "Stop controlling"
+msgstr "Niet meer regelen"
+
+msgid "Temperature sensors"
+msgstr "Temperatuursensoren"
+
+msgid "Temperatures"
+msgstr "Temperaturen"
+
+msgid "Test fan"
+msgstr "Fan testen"
+
+msgid "Test it first: it runs at full speed, then slower."
+msgstr "Test eerst: de fan draait op volle snelheid en daarna langzamer."
+
+msgid "Testing {name}"
+msgstr "{name} testen"
+
+msgid "The BIOS controls the fans. Pick another profile to edit."
+msgstr "De BIOS regelt de fans. Kies een ander profiel om te bewerken."
+
+msgid "The Fansmith service is not running."
+msgstr "De Fansmith-dienst draait niet."
+
+msgid "The computer is too warm to test a fan now. Let it cool down first."
+msgstr "De computer is nu te warm om een fan te testen. Laat hem eerst afkoelen."
+
+msgid "The driver cannot hand this fan back, so it is read only."
+msgstr "De driver kan deze fan niet teruggeven, dus alleen uitlezen."
+
+msgid "The hardware refused the request."
+msgstr "De hardware weigerde het verzoek."
+
+msgid "The settings file was damaged. Default settings are in use."
+msgstr "Het instellingenbestand was beschadigd. De standaardinstellingen zijn in gebruik."
+
+msgid "The test was stopped for safety. Try again when cooler."
+msgstr "De test is voor de veiligheid gestopt. Probeer het opnieuw als het koeler is."
+
+msgid "The warmest one counts"
+msgstr "De warmste telt"
+
+msgid "This curve is not valid."
+msgstr "Deze curve is niet geldig."
+
+msgid "This driver is not supported yet: read only."
+msgstr "Deze driver wordt nog niet ondersteund: alleen uitlezen."
+
+msgid "This is a laptop: readings only."
+msgstr "Dit is een laptop: alleen uitlezen."
+
+msgid "This is not a valid Fansmith profile."
+msgstr "Dit is geen geldig Fansmith-profiel."
+
+msgid "Too hot: fans are at full speed."
+msgstr "Te heet: de fans draaien op volle snelheid."
+
+msgid "Undo"
+msgstr "Ongedaan maken"
+
+msgid "Unknown (protected like CPU)"
+msgstr "Onbekend (beschermd als CPU)"
+
+msgid "Updates"
+msgstr "Updates"
+
+msgid "Use a name of 1 to 60 characters."
+msgstr "Gebruik een naam van 1 tot 60 tekens."
+
+msgid "What does it cool?"
+msgstr "Wat koelt deze fan?"
+
+msgid "What should Fansmith do when there is a new version? You can change this later."
+msgstr "Wat moet Fansmith doen als er een nieuwe versie is? Je kunt dit later wijzigen."
+
+msgid "When there is a new version"
+msgstr "Bij een nieuwe versie"
+
+msgid "no reading"
+msgstr "geen meting"
+
+msgid "{current} · checking for updates failed"
+msgstr "{current} · controleren op updates is mislukt"
+
+msgid "{current} · {new} is available"
+msgstr "{current} · {new} is beschikbaar"
+
+msgid "{name} (copy)"
+msgstr "{name} (kopie)"
+
+msgid "{name} (custom)"
+msgstr "{name} (aangepast)"
+
+msgid "Fansmith was updated. Close and reopen the app."
+msgstr "Fansmith is bijgewerkt. Sluit de app en open hem opnieuw."

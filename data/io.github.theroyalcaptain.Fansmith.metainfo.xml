@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.theroyalcaptain.Fansmith</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Fansmith</name>
+  <summary>Control your computer fans with profiles</summary>
+  <summary xml:lang="nl">Beheer de fans van je computer met profielen</summary>
+  <description>
+    <p>Live temperatures and fan speeds, built-in and custom profiles, and a fan curve per fan.</p>
+    <p xml:lang="nl">Live temperaturen en toerentallen, ingebouwde en eigen profielen en een curve per fan.</p>
+  </description>
+  <developer id="io.github.theroyalcaptain"><name>TheRoyalCaptain</name></developer>
+  <url type="homepage">https://github.com/TheRoyalCaptain/fansmith</url>
+  <url type="bugtracker">https://github.com/TheRoyalCaptain/fansmith/issues</url>
+  <launchable type="desktop-id">io.github.theroyalcaptain.Fansmith.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.1.0~beta1" date="2026-12-25"/></releases>
+</component>

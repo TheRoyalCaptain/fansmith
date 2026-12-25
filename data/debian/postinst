@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    systemctl reload dbus.service || true
+    systemctl enable fansmith.service fansmith-update.timer
+    # Stopping the old service hands the fans back before the new one takes over.
+    systemctl restart fansmith.service
+    systemctl restart fansmith-update.timer
+fi

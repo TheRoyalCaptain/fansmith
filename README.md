@@ -1,0 +1,84 @@
+# Fansmith
+
+Control your computer fans with profiles on Ubuntu. [Nederlandse versie](README.nl.md)
+
+> **Beta.** Tested with simulated hardware; real-hardware results are listed below. Fan control can
+> overheat a computer if something is wrong. Use it at your own risk.
+
+![Overview](docs/screenshots/overview.png)
+![Fan curve](docs/screenshots/fans.png)
+
+*Screenshots show the built-in demo with simulated hardware.*
+
+## Features
+
+- Live temperatures, fan speeds and the active profile
+- Silent, Balanced, Performance and Automatic (BIOS), plus your own profiles with import/export
+- A curve per fan with draggable points and the temperature sensors you choose
+- Roles (CPU cooler, pump, graphics card cooling, case fan) that decide the lowest speed
+- English and Dutch, following the system language
+- Updates: install automatically, download only, or not at all
+
+## Install
+
+Needs Ubuntu 24.04 or newer. Download the `.deb` and `SHA256SUMS` from the
+[releases page](https://github.com/TheRoyalCaptain/fansmith/releases), then:
+
+```sh
+sha256sum -c SHA256SUMS
+sudo apt install ./fansmith_*_all.deb
+```
+
+Open **Fansmith** from the app menu. Nothing is controlled until you test a fan and confirm that
+it responded.
+
+## Remove
+
+```sh
+sudo apt remove fansmith    # hands the fans back to the BIOS
+sudo apt purge fansmith     # also deletes settings and profiles
+```
+
+## Updates
+
+The package adds its own signed APT repository. Choose in **Settings** what happens with a new
+version. Installing yourself works with the button in the app or with `sudo apt upgrade`; Ubuntu's
+Software Updater may also offer the new version.
+
+## Hardware
+
+| Hardware | Support |
+|---|---|
+| ITE (`it87`), Nuvoton (`nct6775`, `nct6687`), Fintek and Winbond motherboard chips | Control |
+| AMD graphics cards with the classic `pwm` interface | Control |
+| AMD cards with a firmware fan curve (RX 7000 and newer), NVIDIA, Intel | Not controlled |
+| Laptops | Read only |
+| AIO coolers and fan hubs on USB | Not supported |
+
+**Verified on real hardware:** nothing yet.
+
+Fansmith never installs drivers. Many Gigabyte boards need the
+[frankcrawford/it87](https://github.com/frankcrawford/it87) driver before motherboard fans appear;
+follow its instructions, and with Secure Boot enabled sign the module rather than disabling
+protection. Avoid `force_id`, `fix_pwm_polarity`, `ignore_resource_conflict` and
+`acpi_enforce_resources=lax` unless you understand the risks.
+
+## Safety
+
+- The original state of a fan is recorded before the first change and put back when the service
+  stops, fails or crashes. If that fails, the fan runs at 100 %.
+- A failing sensor or a critical temperature means 100 %.
+- CPU fans and pumps never stop. A fan with an unknown role is treated as a CPU fan.
+- Before sleep the fans go back to the BIOS; afterwards your profile returns.
+
+## Known limits and risks
+
+- A frozen kernel cannot be rescued by any program.
+- Fans on a splitter or hub act as one fan, and only one of them reports its speed.
+- Some fans cannot go as slow or stop as low as the curve says.
+- Do not run another fan control program at the same time.
+- "Automatic (BIOS)" follows the BIOS, which may not know your graphics card temperature.
+
+## License
+
+[GPL-3.0-or-later](LICENSE)
