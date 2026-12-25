@@ -16,7 +16,7 @@ def profile_name(profile):
 
 
 def role_name(role):
-    return {"unknown": _("Unknown (protected like CPU)"), "cpu": _("CPU cooler"),
+    return {"unknown": _("Not set (at least 50 %)"), "cpu": _("CPU cooler"),
             "pump": _("Pump"), "gpu": _("Graphics card cooling"), "case": _("Case fan")}[role]
 
 
@@ -332,8 +332,8 @@ class Window(Adw.ApplicationWindow):
             row.add_suffix(off)
         else:
             row = Adw.ActionRow(
-                title=_("Not controlled yet"),
-                subtitle=_("Test it first: it runs at full speed, then slower."))
+                title=_("Not controlled by Fansmith"),
+                subtitle=_("Test it to let Fansmith control it again."))
         test = Gtk.Button(label=_("Test fan"), valign=Gtk.Align.CENTER)
         if not fan["enabled"]:
             test.add_css_class("suggested-action")

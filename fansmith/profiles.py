@@ -6,8 +6,9 @@ import re
 from . import FansmithError
 
 ROLES = ("unknown", "cpu", "pump", "gpu", "case")
-# Lowest duty per role. A CPU fan or pump is never stopped; unknown fans count as CPU fans.
-FLOORS = {"unknown": 30, "cpu": 30, "pump": 60, "gpu": 30, "case": 20}
+# Lowest duty per role. A CPU fan or pump is never stopped. Fans are controlled without being
+# identified first, so an unknown one gets a floor that is also safe for most pumps.
+FLOORS = {"unknown": 50, "cpu": 30, "pump": 60, "gpu": 30, "case": 20}
 BUILTIN = ("silent", "balanced", "performance", "auto")
 FORMAT = "fansmith-profile"
 MAX_PROFILES = 50

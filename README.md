@@ -29,8 +29,10 @@ sha256sum -c SHA256SUMS
 sudo apt install ./fansmith_*_all.deb
 ```
 
-Open **Fansmith** from the app menu. Nothing is controlled until you test a fan and confirm that
-it responded.
+Open **Fansmith** from the app menu. The BIOS stays in charge until you pick a profile; then all
+supported fans follow it, without any setup. Afterwards, tell Fansmith under **Fans** what each fan
+cools: until then it runs at 50 % or more and follows the warmer of CPU and graphics card. Check
+once that every fan responds (**Test fan**).
 
 ## Remove
 
@@ -68,7 +70,8 @@ protection. Avoid `force_id`, `fix_pwm_polarity`, `ignore_resource_conflict` and
 - The original state of a fan is recorded before the first change and put back when the service
   stops, fails or crashes. If that fails, the fan runs at 100 %.
 - A failing sensor or a critical temperature means 100 %.
-- CPU fans and pumps never stop. A fan with an unknown role is treated as a CPU fan.
+- CPU fans and pumps never stop. A fan without a role never runs below 50 %, which may still be
+  too low for some pumps (set the role to Pump for 60 %).
 - Before sleep the fans go back to the BIOS; afterwards your profile returns.
 
 ## Known limits and risks
