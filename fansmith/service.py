@@ -59,6 +59,9 @@ class SystemUpdates:
     def install_update(self):
         self._start("fansmith-update@install.service")
 
+    def rollback_update(self):
+        self._start("fansmith-update@rollback.service")
+
 
 class Service:
     def __init__(self, connection, controller, extra):

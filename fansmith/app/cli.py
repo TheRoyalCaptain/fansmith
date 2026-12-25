@@ -6,6 +6,7 @@ import sys
 
 from gi.repository import GLib
 
+from .. import report
 from ..client import DBusClient
 from .i18n import _
 from .names import profile_name, with_entries
@@ -42,7 +43,11 @@ def main(argv=None, client=None):
     use.add_argument("profile")
     every = commands.add_parser("all", help=_("set all fans to a percentage"))
     every.add_argument("percent", type=int)
+    commands.add_parser("report", help=_("print an anonymous hardware report"))
     args = parser.parse_args(argv)
+    if args.command == "report":
+        print(report.build())
+        return 0
     client = client or DBusClient()
     if os.geteuid() == 0:
         sys.exit("Run this as your own user.")
@@ -50,7 +55,7 @@ def main(argv=None, client=None):
 
     if args.command == "status":
         print(_("Profile: {name}").format(name=next(
-            profile_name(p) for p in state["profiles"] if p["id"] == state["active"])))
+            profile_name(p) for p in state["profiles"] if p["id"] == state["effective"])))
         for fan in state["fans"]:
             rpm = "-" if fan["rpm"] is None else f"{fan['rpm']} rpm"
             percent = "-" if fan["percent"] is None else f"{fan['percent']} %"

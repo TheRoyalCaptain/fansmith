@@ -436,7 +436,7 @@ class Api(Base):
 
     def test_every_method_exists(self):
         for name in api.METHODS:
-            if name not in ("get_state", "check_updates", "install_update"):
+            if name not in ("get_state", "check_updates", "install_update", "rollback_update"):
                 self.assertTrue(callable(getattr(self.c, name)), name)
 
     def test_lowering_protection_needs_admin(self):

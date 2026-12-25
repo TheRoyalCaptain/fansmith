@@ -10,6 +10,14 @@ READ, CONTROL, CONFIGURE = "", "control", "configure"
 METHODS = {
     "get_state": (READ, ()),
     "export_profile": (READ, ("profile_id",)),
+    "get_history": (READ, ()),
+    "export_settings": (READ, ()),
+    "set_delay": (CONTROL, ("seconds",)),
+    "set_schedule": (CONTROL, ("schedule",)),
+    "set_rules": (CONTROL, ("rules",)),
+    "start_calibration": (CONFIGURE, ("fan_id",)),
+    "import_settings": (CONFIGURE, ("text",)),
+    "rollback_update": (CONFIGURE, ()),
     "set_profile": (CONTROL, ("profile_id",)),
     "save_profile": (CONTROL, ("data",)),
     "delete_profile": (CONTROL, ("profile_id",)),
@@ -49,7 +57,7 @@ def dispatch(controller, method, args, extra):
     """Run a method. ``extra`` supplies what the controller does not do itself (updates)."""
     if method == "get_state":
         return {**controller.state(), **extra.update_status()}
-    if method in ("check_updates", "install_update"):
+    if method in ("check_updates", "install_update", "rollback_update"):
         return getattr(extra, method)()
     try:
         return getattr(controller, method)(**args)
