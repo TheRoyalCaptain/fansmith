@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update
+      - run: sudo apt-get install -y python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-pytest xvfb xauth dbus desktop-file-utils
+      - run: /usr/bin/python3 -m pytest -q
+      - run: desktop-file-validate data/*.desktop
+      - run: /usr/bin/python3 tools/build_deb.py
+      - name: Start the app with simulated hardware
+        env:
+          GSK_RENDERER: cairo
+          GDK_BACKEND: x11
+        run: |
+          xvfb-run -a dbus-run-session -- timeout 60 /usr/bin/python3 -m fansmith.app.main --demo --screenshot "$RUNNER_TEMP/shots"
+          test -s "$RUNNER_TEMP/shots/settings.png"
+      - name: Install the package
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          sleep 5
+          systemctl is-active fansmith.service
+          busctl call io.github.theroyalcaptain.Fansmith /io/github/theroyalcaptain/Fansmith io.github.theroyalcaptain.Fansmith Call ss get_state '{}' >/dev/null
+          sudo apt-get purge -y fansmith

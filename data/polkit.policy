@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Fansmith</vendor>
+  <vendor_url>https://github.com/TheRoyalCaptain/fansmith</vendor_url>
+  <action id="io.github.theroyalcaptain.fansmith.control">
+    <description>Change the fan profile</description>
+    <description xml:lang="nl">Het fanprofiel wijzigen</description>
+    <message>Authentication is needed to change fan settings</message>
+    <message xml:lang="nl">Verificatie is nodig om faninstellingen te wijzigen</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+  <action id="io.github.theroyalcaptain.fansmith.configure">
+    <description>Set up which fans are controlled, safety limits and updates</description>
+    <description xml:lang="nl">Instellen welke fans geregeld worden, veiligheidsgrenzen en updates</description>
+    <message>Authentication is needed to set up fan control</message>
+    <message xml:lang="nl">Verificatie is nodig om de fanregeling in te stellen</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

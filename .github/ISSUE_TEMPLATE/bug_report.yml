@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Fansmith version and Ubuntu version
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Motherboard (or laptop model) and graphics card
+    validations:
+      required: true
+  - type: textarea
+    id: hwmon
+    attributes:
+      label: Sensor chips
+      description: Output of `grep . /sys/class/hwmon/hwmon*/name`
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Service log
+      description: Output of `journalctl -u fansmith -b`. Check it for personal data first.
+      render: text

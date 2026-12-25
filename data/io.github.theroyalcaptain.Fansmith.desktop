@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Fansmith
+Comment=Control your computer fans with profiles
+Comment[nl]=Beheer de fans van je computer met profielen
+Exec=fansmith
+Icon=io.github.theroyalcaptain.Fansmith
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=fan;cooling;temperature;
+Keywords[nl]=ventilator;koeling;temperatuur;fan;
+StartupNotify=true

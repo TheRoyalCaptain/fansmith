@@ -1,0 +1,4 @@
+Types: deb
+URIs: https://theroyalcaptain.github.io/fansmith/apt
+Suites: ./
+Signed-By: /usr/share/keyrings/fansmith-archive-keyring.gpg

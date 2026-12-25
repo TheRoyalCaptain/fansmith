@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+    # Stopping hands every fan back to the BIOS.
+    systemctl disable --now fansmith.service fansmith-update.timer || true
+fi
