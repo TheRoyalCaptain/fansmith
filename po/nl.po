@@ -417,3 +417,174 @@ msgstr "Sneltoetsen"
 
 msgid "Ctrl+1 to Ctrl+6 pick a profile, Ctrl+Q quits"
 msgstr "Ctrl+1 tot en met Ctrl+6 kiest een profiel, Ctrl+Q sluit af"
+
+msgid "Add rule"
+msgstr "Regel toevoegen"
+
+msgid "All settings"
+msgstr "Alle instellingen"
+
+msgid "Also warn above (°C, 0 is off)"
+msgstr "Ook waarschuwen boven (°C, 0 is uit)"
+
+msgid "Anonymous, for bug reports"
+msgstr "Anoniem, voor foutmeldingen"
+
+msgid "Apply"
+msgstr "Toepassen"
+
+msgid "At least {percent} %"
+msgstr "Minimaal {percent} %"
+
+msgid "Back up…"
+msgstr "Back-up maken…"
+
+msgid "Backup and reports"
+msgstr "Back-up en rapporten"
+
+msgid "Close"
+msgstr "Sluiten"
+
+msgid "Delay before speeding up (seconds)"
+msgstr "Vertraging voor sneller draaien (seconden)"
+
+msgid "Fan response"
+msgstr "Reactie van de fans"
+
+msgid "File saved"
+msgstr "Bestand opgeslagen"
+
+msgid "From"
+msgstr "Van"
+
+msgid "Go back"
+msgstr "Teruggaan"
+
+msgid "Go back if the new one causes trouble"
+msgstr "Ga terug als de nieuwe problemen geeft"
+
+msgid "Go back to the previous version?"
+msgstr "Teruggaan naar de vorige versie?"
+
+msgid "Go back…"
+msgstr "Teruggaan…"
+
+msgid "Hardware report"
+msgstr "Hardwarerapport"
+
+msgid "Ignores short temperature spikes"
+msgstr "Negeert korte temperatuurpieken"
+
+msgid "Last 10 minutes"
+msgstr "Laatste 10 minuten"
+
+msgid "Lowest speed"
+msgstr "Laagste snelheid"
+
+msgid "Measure"
+msgstr "Meten"
+
+msgid "Measuring {name}"
+msgstr "{name} meten"
+
+msgid "Names, roles, profiles and rules"
+msgstr "Namen, rollen, profielen en regels"
+
+msgid "Newer settings may be lost, so back them up first. Automatic installing is switched off."
+msgstr "Nieuwere instellingen kunnen verloren gaan, maak dus eerst een back-up. Automatisch installeren wordt uitgezet."
+
+msgid "Night mode"
+msgstr "Nachtstand"
+
+msgid "Notifications"
+msgstr "Meldingen"
+
+msgid "Now {profile}: night mode"
+msgstr "Nu {profile}: nachtstand"
+
+msgid "Now {profile}: {program} is running"
+msgstr "Nu {profile}: {program} draait"
+
+msgid "Per game or app"
+msgstr "Per game of app"
+
+msgid "Previous version"
+msgstr "Vorige versie"
+
+msgid "Profile"
+msgstr "Profiel"
+
+msgid "Program name"
+msgstr "Programmanaam"
+
+msgid "Replaces the current settings"
+msgstr "Vervangt de huidige instellingen"
+
+msgid "Restore settings"
+msgstr "Instellingen terugzetten"
+
+msgid "Restore…"
+msgstr "Terugzetten…"
+
+msgid "Running programs"
+msgstr "Actieve programma’s"
+
+msgid "Save…"
+msgstr "Opslaan…"
+
+msgid "Settings restored"
+msgstr "Instellingen teruggezet"
+
+msgid "Shown while Fansmith runs."
+msgstr "Verschijnen zolang Fansmith draait."
+
+msgid "Stop"
+msgstr "Stoppen"
+
+msgid "Temperature history"
+msgstr "Temperatuurverloop"
+
+msgid "Temperature unit"
+msgstr "Temperatuureenheid"
+
+msgid "The fan slows down step by step."
+msgstr "De fan gaat stap voor stap langzamer."
+
+msgid "The measurement was stopped. Nothing was changed."
+msgstr "De meting is gestopt. Er is niets gewijzigd."
+
+msgid "This fan kept turning at the lowest speed tried."
+msgstr "Deze fan bleef draaien op de laagst geprobeerde snelheid."
+
+msgid "This fan now runs at least {percent} %."
+msgstr "Deze fan draait nu minimaal {percent} %."
+
+msgid "This fan reports no speed, so it cannot be measured."
+msgstr "Deze fan meldt geen toerental en kan niet gemeten worden."
+
+msgid "This value is out of range."
+msgstr "Deze waarde valt buiten het bereik."
+
+msgid "Until"
+msgstr "Tot"
+
+msgid "Use another profile at night"
+msgstr "’s Nachts een ander profiel gebruiken"
+
+msgid "Warn about heat and fan problems"
+msgstr "Waarschuwen bij hitte en fanproblemen"
+
+msgid "While the program runs, its profile is used."
+msgstr "Zolang het programma draait, geldt zijn profiel."
+
+msgid "Write times as 23:00."
+msgstr "Schrijf tijden als 23:00."
+
+msgid "print an anonymous hardware report"
+msgstr "een anoniem hardwarerapport tonen"
+
+msgid "{current} · there is no earlier version"
+msgstr "{current} · er is geen eerdere versie"
+
+msgid "{what} is at {temperature}"
+msgstr "{what} is {temperature}"

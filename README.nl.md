@@ -21,6 +21,10 @@ Beheer de fans van je computer met profielen op Ubuntu. [English version](README
 - Ook via het icoon in de bovenbalk, rechtsklikken op het dock-icoon, Ctrl+1 tot en met Ctrl+6, of
   een terminal: `fansmith-ctl status`, `fansmith-ctl use silent`, `fansmith-ctl all 60` (koppel die
   in Instellingen van GNOME aan eigen sneltoetsen)
+- Automatisch wisselen per game of app, en een nachtstand
+- Meldingen bij hitte en fanproblemen, een temperatuurgrafiek, °C of °F
+- De laagste snelheid per fan meten; vertraging tegen korte temperatuurpieken
+- Back-up van alle instellingen, een anoniem hardwarerapport, terug naar de vorige versie
 - Start bij het inloggen op de achtergrond (aan te passen bij Instellingen); de fans worden al
   vanaf het opstarten geregeld
 - Engels en Nederlands, volgens de systeemtaal

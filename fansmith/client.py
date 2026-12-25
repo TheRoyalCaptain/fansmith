@@ -63,7 +63,7 @@ class DemoClient:
     def check_updates(self):
         return None
 
-    install_update = check_updates
+    install_update = rollback_update = check_updates
 
     @staticmethod
     def _later(done, result, error):

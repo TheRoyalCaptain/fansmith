@@ -56,7 +56,7 @@ commits and docs in English (README also has a Dutch version).
 - A fan test stops all other controlled fans, CPU and pump too (maintainer's request); only
   below 65 °C, aborted at 75 °C.
 
-## Ideas from user reports (2026-12, FanControl / CoolerControl issue trackers), not built yet
-Profile per game or app; night schedule; temperature and stalled-fan notifications; minimum speed
-calibration; adjustable response delay; temperature history graph; Fahrenheit; full settings backup;
-going back to a previous version; anonymised hardware report.
+## Built from user reports (0.1.0~beta4)
+Rules per program and night mode (service, `automation.py`), notifications (app, `alerts.py`),
+calibration, response delay, history graph, Fahrenheit, settings backup, hardware report,
+going back a version. None of these is verified on real hardware yet.

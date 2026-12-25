@@ -13,6 +13,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk  # noqa: E402
 from .. import APP_ID  # noqa: E402
 from ..client import DBusClient, DemoClient  # noqa: E402
 from . import prefs  # noqa: E402
+from .alerts import Notifier  # noqa: E402
 from .tray import Tray  # noqa: E402
 from .window import Window  # noqa: E402
 
@@ -25,7 +26,11 @@ def prepare_demo(client):
         c.config["fans"][f"{board}{channel}"] = {
             "name": name, "role": role, "enabled": True, "allow_stop": False}
     c.config.update(active="balanced", update_mode="download")
-    c.tick()
+    c.programs = lambda: set()  # the demo ignores what really runs here
+    c.set_rules([{"program": "steam", "profile_id": "performance"}])
+    for step in range(600):
+        client.fake.animate()
+        c.tick()
 
 
 def screenshot(window, directory):
@@ -69,25 +74,29 @@ def main(argv=None):
         return 0
     flags = Gio.ApplicationFlags.NON_UNIQUE if demo else Gio.ApplicationFlags.DEFAULT_FLAGS
     application = Adw.Application(application_id=APP_ID, flags=flags)
-    client = window = tray = prefs_file = None
+    client = window = tray = prefs_file = notifier = None
 
     def show():
         nonlocal window
         if window is None:
             window = Window(application, client, prefs_file)
             window.tray = tray
+            if demo:
+                window.sysfs = client.fake.root
             if shots:
                 screenshot(window, shots)
         window.start_refreshing()
         window.present()
 
     def start(app):
-        nonlocal client, tray, prefs_file
+        nonlocal client, tray, prefs_file, notifier
         client = DemoClient() if demo else DBusClient()
         if demo:
             prefs_file = os.path.join(client.tmp, "prefs.json")
             prepare_demo(client)
         chosen = prefs.load(prefs_file)
+        if not demo:
+            notifier = Notifier(app, client, prefs_file)
         if chosen["tray"] and not shots and app.get_dbus_connection():
             tray = Tray(app.get_dbus_connection(), client, show, app.quit, lambda: None)
             app.hold()
@@ -116,6 +125,8 @@ def main(argv=None):
     application.add_action(quit_action)
     application.set_accels_for_action("app.quit", ["<Control>q"])
     status = application.run([sys.argv[0]])
+    if notifier:
+        notifier.close()
     if tray:
         tray.close()
     if client:

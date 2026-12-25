@@ -1,12 +1,15 @@
 """The main window: overview, fans, profiles and settings."""
 
+import os
+
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from .. import URL, __version__, profiles
+from .. import URL, __version__, automation, profiles, report
 from . import prefs
 from .curve import CurveEditor
+from .graph import Graph
 from .i18n import _
-from .names import profile_name, with_entries
+from .names import degrees, fan_name, profile_name, with_entries
 
 MODES = ("auto", "download", "off")
 KINDS = ("curve", "percent", "rpm")
@@ -48,6 +51,9 @@ def error_text(code):
         "invalid_name": _("Use a name of 1 to 60 characters."),
         "invalid_curve": _("This curve is not valid."),
         "hardware_error": _("The hardware refused the request."),
+        "no_tachometer": _("This fan reports no speed, so it cannot be measured."),
+        "invalid_time": _("Write times as 23:00."),
+        "invalid_limit": _("This value is out of range."),
     }.get(code, _("Something went wrong ({code}).").format(code=code))
 
 
@@ -69,14 +75,6 @@ def warning_text(warning):
         "config_reset": _("The settings file was damaged. Default settings are in use."),
         "restore_failed": _("A fan could not be restored and runs at full speed. Restart the PC."),
     }.get(warning)
-
-
-def fan_name(fan):
-    if fan["name"]:
-        return fan["name"]
-    if fan["chip"] in ("amdgpu", "radeon", "nouveau"):
-        return _("Graphics card fan")
-    return _("Fan {number}").format(number=fan["channel"])
 
 
 def sensor_name(sensor):
@@ -108,6 +106,7 @@ class Window(Adw.ApplicationWindow):
         self.client = client
         self.prefs_file = prefs_file
         self.tray = None
+        self.sysfs = "/sys"
         self.state = None
         self.shape = None
         self.selected_fan = None
@@ -115,6 +114,7 @@ class Window(Adw.ApplicationWindow):
         self.dirty = False
         self.filling = False
         self.test_dialog = None
+        self.measuring = None
         self.asked_updates = False
         self.live = []  # callbacks that refresh readings without rebuilding widgets
 
@@ -173,6 +173,14 @@ class Window(Adw.ApplicationWindow):
         self.quit()
         return False
 
+    @property
+    def unit(self):
+        return prefs.load(self.prefs_file)["unit"]
+
+    def set_pref(self, key, value):
+        prefs.save({**prefs.load(self.prefs_file), key: value}, self.prefs_file)
+        self.shape = None
+
     # -- talking to the service --------------------------------------------------------------
 
     def call(self, method, done=None, **args):
@@ -216,9 +224,10 @@ class Window(Adw.ApplicationWindow):
         self.banner.set_title(" ".join(texts))
         self.banner.set_revealed(bool(texts))
 
-        shape = repr((state["active"], state["profiles"], state["update_mode"], state["update"],
+        shape = repr((state["active"], state["effective"], state["override"], state["delay"],
+                      state["schedule"], state["rules"], self.unit, state["profiles"], state["update_mode"], state["update"],
                       state["critical"],
-                      [(f["id"], f["name"], f["role"], f["enabled"], f["allow_stop"],
+                      [(f["id"], f["name"], f["role"], f["enabled"], f["allow_stop"], f["min"],
                         f["controllable"], f["curve"]) for f in state["fans"]],
                       [s["id"] for s in state["sensors"]]))
         if shape != self.shape and not self.dirty:
@@ -227,6 +236,7 @@ class Window(Adw.ApplicationWindow):
         for update in self.live:
             update(state)
         self._update_test_dialog()
+        self._update_calibration()
         if not state["update_mode"] and not self.asked_updates:
             self.asked_updates = True
             self.ask_update_mode()
@@ -279,9 +289,19 @@ class Window(Adw.ApplicationWindow):
         group = Adw.PreferencesGroup()
         items = state["profiles"]
         ids = [p["id"] for p in items]
-        group.add(self._combo(_("Active profile"), [profile_name(p) for p in items],
+        chooser = self._combo(_("Active profile"), [profile_name(p) for p in items],
                               ids.index(state["active"]),
-                              lambda i: self.call("set_profile", profile_id=ids[i])))
+                              lambda i: self.call("set_profile", profile_id=ids[i]))
+        override = state["override"]
+        if override:
+            name = profile_name(items[ids.index(state["effective"])])
+            chooser.set_use_markup(False)
+            chooser.set_subtitle(
+                _("Now {profile}: {program} is running").format(profile=name,
+                                                               program=override["name"])
+                if override["kind"] == "app" else _("Now {profile}: night mode").format(
+                    profile=name))
+        group.add(chooser)
         if any(f["controllable"] and f["enabled"] for f in state["fans"]):
             group.add(self._all_fans_row())
         page.add(group)
@@ -312,8 +332,19 @@ class Window(Adw.ApplicationWindow):
             temps.add(row)
             self.live.append(self._value_updater(
                 value, "sensors", sensor["id"],
-                lambda s: "–" if s["temp"] is None else f"{s['temp']:.0f} °C"))
+                lambda s, unit=self.unit: "–" if s["temp"] is None else degrees(s["temp"], unit)))
         page.add(temps)
+
+        history = Adw.PreferencesGroup(title=_("Last 10 minutes"))
+        graph = Graph()
+        history.add(graph)
+        page.add(history)
+        unit = self.unit
+
+        def draw(_state):
+            self.client.call("get_history", {}, lambda data, error:
+                             None if error else graph.set_history(data, unit))
+        self.live.append(draw)
         return page
 
     def _all_fans_row(self):
@@ -418,6 +449,14 @@ class Window(Adw.ApplicationWindow):
         test.connect("clicked", lambda _b: self.start_test(fan["id"]))
         row.add_suffix(test)
         settings.add(row)
+        if fan["rpm"]:
+            row = Adw.ActionRow(
+                title=_("Lowest speed"),
+                subtitle=_("At least {percent} %").format(percent=fan["floor"]))
+            measure = Gtk.Button(label=_("Measure"), valign=Gtk.Align.CENTER)
+            measure.connect("clicked", lambda _b: self.start_calibration(fan["id"]))
+            row.add_suffix(measure)
+            settings.add(row)
         page.add(settings)
 
         if fan["enabled"]:
@@ -454,6 +493,7 @@ class Window(Adw.ApplicationWindow):
             group.add(row)
 
         editor = CurveEditor(changed)
+        editor.unit = self.unit
         editor.set_curve(curve.get("points") or profiles.builtin_points("balanced", fan["role"]),
                          fan["floor"])
         curve_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12)
@@ -539,10 +579,104 @@ class Window(Adw.ApplicationWindow):
 
         def saved(profile_id):
             self.dirty = False
-            self.call("set_profile", profile_id=profile_id or data["id"])
+            if "id" not in data:  # a new copy of a built-in profile: use it
+                self.call("set_profile", profile_id=profile_id)
             self.toast(message)
 
         self.call("save_profile", saved, data=data)
+
+    # -- measuring ---------------------------------------------------------------------------
+
+    def start_calibration(self, fan_id):
+        self.call("start_calibration", lambda _r: self._open_calibration(fan_id), fan_id=fan_id)
+
+    def _open_calibration(self, fan_id):
+        fan = next(f for f in self.state["fans"] if f["id"] == fan_id)
+        dialog = Adw.AlertDialog(heading=_("Measuring {name}").format(name=fan_name(fan)),
+                                 body=_("The fan slows down step by step."))
+        dialog.add_response("close", _("Stop"))
+        dialog.set_close_response("close")
+
+        def respond(*_args):
+            self.measuring = None
+            self.call("cancel_test")
+
+        dialog.connect("response", respond)
+        self.measuring = (dialog, fan_id)
+        dialog.present(self)
+
+    def _update_calibration(self):
+        if not self.measuring:
+            return
+        dialog, fan_id = self.measuring
+        test = self.state["test"]
+        if not test or test["fan"] != fan_id:
+            dialog.set_body(_("The measurement was stopped. Nothing was changed."))
+        elif test["phase"] == "calibrate":
+            dialog.set_body(_("The fan slows down step by step.") + f"\n{test['duty']} %")
+            return
+        elif test["stopped"]:
+            dialog.set_body(_("This fan now runs at least {percent} %.").format(
+                percent=test["minimum"]))
+        else:
+            dialog.set_body(_("This fan kept turning at the lowest speed tried."))
+        dialog.set_response_label("close", _("Close"))
+
+    # -- automatic switching -----------------------------------------------------------------
+
+    def _automation(self, page):
+        state = self.state
+        ids = [p["id"] for p in state["profiles"]]
+        names = [profile_name(p) for p in state["profiles"]]
+
+        night = Adw.PreferencesGroup(title=_("Night mode"))
+        schedule = state["schedule"]
+        enabled = Adw.SwitchRow(title=_("Use another profile at night"),
+                                active=schedule["enabled"])
+        start = Adw.EntryRow(title=_("From"), text=schedule["start"])
+        end = Adw.EntryRow(title=_("Until"), text=schedule["end"])
+        profile = Adw.ComboRow(title=_("Profile"), model=Gtk.StringList.new(names))
+        profile.set_selected(ids.index(schedule["profile_id"]))
+        for row in (enabled, start, end, profile):
+            night.add(row)
+        save = Gtk.Button(label=_("Save"), halign=Gtk.Align.END, margin_top=12)
+        save.connect("clicked", lambda _b: self.call(
+            "set_schedule", lambda _r: self.toast(_("Saved")), schedule={
+                "enabled": enabled.get_active(), "start": start.get_text().strip(),
+                "end": end.get_text().strip(), "profile_id": ids[profile.get_selected()]}))
+        night.add(save)
+        page.add(night)
+
+        apps = Adw.PreferencesGroup(
+            title=_("Per game or app"),
+            description=_("While the program runs, its profile is used."))
+        rules = state["rules"]
+        for index, rule in enumerate(rules):
+            row = Adw.ActionRow(title=rule["program"])
+            row.set_use_markup(False)
+            if rule["profile_id"] in ids:
+                row.set_subtitle(names[ids.index(rule["profile_id"])])
+            row.add_suffix(icon_button(
+                "user-trash-symbolic", _("Delete"), lambda i=index: self.call(
+                    "set_rules", rules=rules[:i] + rules[i + 1:])))
+            apps.add(row)
+        running = sorted(automation.running_programs(uid=os.getuid()))
+        pick = Adw.ComboRow(title=_("Running programs"),
+                            model=Gtk.StringList.new(["—", *running]), enable_search=True,
+                            expression=Gtk.PropertyExpression.new(Gtk.StringObject, None,
+                                                                  "string"))
+        program = Adw.EntryRow(title=_("Program name"))
+        pick.connect("notify::selected", lambda r, _p: r.get_selected()
+                     and program.set_text(running[r.get_selected() - 1]))
+        target = Adw.ComboRow(title=_("Profile"), model=Gtk.StringList.new(names))
+        target.set_selected(ids.index("performance"))
+        for row in (pick, program, target):
+            apps.add(row)
+        add = Gtk.Button(label=_("Add rule"), halign=Gtk.Align.END, margin_top=12)
+        add.connect("clicked", lambda _b: self.call("set_rules", rules=[
+            *rules, {"program": program.get_text(), "profile_id": ids[target.get_selected()]}]))
+        apps.add(add)
+        page.add(apps)
 
     # -- testing a fan -----------------------------------------------------------------------
 
@@ -653,6 +787,7 @@ class Window(Adw.ApplicationWindow):
         box.append(imports)
         actions.add(box)
         page.add(actions)
+        self._automation(page)
         return page
 
     def ask_name(self, heading, current, done):
@@ -687,24 +822,32 @@ class Window(Adw.ApplicationWindow):
         dialog.present(self)
 
     def export(self, profile):
-        def write(text):
-            chooser = Gtk.FileDialog(initial_name=profile["name"].replace("/", "-") + ".json")
+        self.call("export_profile", lambda text: self.save_file(
+            profile["name"].replace("/", "-") + ".json", text), profile_id=profile["id"])
 
-            def chosen(source, result):
-                try:
-                    target = source.save_finish(result)
-                    target.replace_contents(text.encode(), None, False,
-                                            Gio.FileCreateFlags.NONE, None)
-                    self.toast(_("Profile exported"))
-                except GLib.Error as error:
-                    if not error.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
-                        self.toast(error.message)
+    def save_file(self, name, text):
+        chooser = Gtk.FileDialog(initial_name=name)
 
-            chooser.save(self, None, chosen)
+        def chosen(source, result):
+            try:
+                target = source.save_finish(result)
+                target.replace_contents(text.encode(), None, False, Gio.FileCreateFlags.NONE,
+                                        None)
+                self.toast(_("File saved"))
+            except GLib.Error as error:
+                if not error.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                    self.toast(error.message)
 
-        self.call("export_profile", write, profile_id=profile["id"])
+        chooser.save(self, None, chosen)
+
+    def import_settings(self):
+        self.read_file(lambda text: self.call(
+            "import_settings", lambda _r: self.toast(_("Settings restored")), text=text))
 
     def import_file(self):
+        self.read_file(lambda text: self.call("import_profile", text=text))
+
+    def read_file(self, done):
         chooser = Gtk.FileDialog()
 
         def chosen(source, result):
@@ -713,7 +856,7 @@ class Window(Adw.ApplicationWindow):
                 data = stream.read_bytes(profiles.MAX_IMPORT + 1, None).get_data()
                 stream.close(None)
                 # Only the contents go to the service, never the path.
-                self.call("import_profile", text=data.decode("utf-8"))
+                done(data.decode("utf-8"))
             except UnicodeDecodeError:
                 self.toast(error_text("invalid_import"))
             except GLib.Error as error:
@@ -742,12 +885,21 @@ class Window(Adw.ApplicationWindow):
             install.add_css_class("suggested-action")
             install.connect("clicked", lambda _b: self.call("install_update"))
             row.add_suffix(install)
+        elif info.get("error") == "no_previous":
+            row.set_subtitle(_("{current} · there is no earlier version").format(
+                current=state["version"]))
         elif info.get("error"):
             row.set_subtitle(_("{current} · checking for updates failed").format(
                 current=state["version"]))
         check = Gtk.Button(label=_("Check now"), valign=Gtk.Align.CENTER)
         check.connect("clicked", lambda _b: self.call("check_updates"))
         row.add_suffix(check)
+        updates.add(row)
+        row = Adw.ActionRow(title=_("Previous version"),
+                            subtitle=_("Go back if the new one causes trouble"))
+        back = Gtk.Button(label=_("Go back…"), valign=Gtk.Align.CENTER)
+        back.connect("clicked", lambda _b: self.ask_rollback())
+        row.add_suffix(back)
         updates.add(row)
         page.add(updates)
 
@@ -765,6 +917,49 @@ class Window(Adw.ApplicationWindow):
             "set_critical", cpu=int(rows["cpu"].get_value()), gpu=int(rows["gpu"].get_value())))
         safety.add(apply)
         page.add(safety)
+
+        control = Adw.PreferencesGroup(title=_("Fan response"))
+        delay = number_row(_("Delay before speeding up (seconds)"), 0, 30, 1, state["delay"])
+        delay.set_subtitle(_("Ignores short temperature spikes"))
+        control.add(delay)
+        apply_delay = Gtk.Button(label=_("Apply"), halign=Gtk.Align.END, margin_top=12)
+        apply_delay.connect("clicked", lambda _b: self.call(
+            "set_delay", lambda _r: self.toast(_("Saved")), seconds=int(delay.get_value())))
+        control.add(apply_delay)
+        page.add(control)
+
+        chosen = prefs.load(self.prefs_file)
+        alerts = Adw.PreferencesGroup(
+            title=_("Notifications"), description=_("Shown while Fansmith runs."))
+        notify = Adw.SwitchRow(title=_("Warn about heat and fan problems"),
+                               active=chosen["notify"])
+        notify.connect("notify::active", lambda r, _p: self.set_pref("notify", r.get_active()))
+        alerts.add(notify)
+        alarm = number_row(_("Also warn above (°C, 0 is off)"), 0, 110, 5, chosen["alarm"])
+        alarm.connect("notify::value",
+                      lambda r, _p: self.set_pref("alarm", int(r.get_value())))
+        alerts.add(alarm)
+        alerts.add(self._combo(
+            _("Temperature unit"), ["°C", "°F"], prefs.UNITS.index(chosen["unit"]),
+            lambda i: self.set_pref("unit", prefs.UNITS[i])))
+        page.add(alerts)
+
+        backup = Adw.PreferencesGroup(title=_("Backup and reports"))
+        for title, subtitle, label, action in (
+                (_("All settings"), _("Names, roles, profiles and rules"), _("Back up…"),
+                 lambda: self.call("export_settings", lambda text: self.save_file(
+                     "fansmith-settings.json", text))),
+                (_("Restore settings"), _("Replaces the current settings"), _("Restore…"),
+                 self.import_settings),
+                (_("Hardware report"), _("Anonymous, for bug reports"), _("Save…"),
+                 lambda: self.save_file("fansmith-report.json", report.build(
+                     self.sysfs)))):
+            row = Adw.ActionRow(title=title, subtitle=subtitle)
+            button = Gtk.Button(label=label, valign=Gtk.Align.CENTER)
+            button.connect("clicked", lambda _b, run=action: run())
+            row.add_suffix(button)
+            backup.add(row)
+        page.add(backup)
 
         application = Adw.PreferencesGroup(
             title=_("App"), description=_("The fans stay controlled when the app is closed."))
@@ -801,6 +996,18 @@ class Window(Adw.ApplicationWindow):
         about.add(row)
         page.add(about)
         return page
+
+    def ask_rollback(self):
+        dialog = Adw.AlertDialog(
+            heading=_("Go back to the previous version?"),
+            body=_("Newer settings may be lost, so back them up first. Automatic installing is "
+                   "switched off."))
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("back", _("Go back"))
+        dialog.set_response_appearance("back", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.connect("response", lambda _d, r:
+                       self.call("rollback_update") if r == "back" else None)
+        dialog.present(self)
 
     def ask_update_mode(self):
         dialog = Adw.AlertDialog(

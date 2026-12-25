@@ -21,6 +21,10 @@ Control your computer fans with profiles on Ubuntu. [Nederlandse versie](README.
 - Also from the top bar icon, a right-click on the dock icon, Ctrl+1 to Ctrl+6, or a terminal:
   `fansmith-ctl status`, `fansmith-ctl use silent`, `fansmith-ctl all 60` (bind these to your own
   shortcuts in GNOME Settings)
+- Automatic switching per game or app, and a night mode
+- Notifications for heat and fan problems, a temperature graph, °C or °F
+- Measure each fan's lowest speed; delay against short temperature spikes
+- Back up all settings, save an anonymous hardware report, go back to the previous version
 - Starts in the background at login (changeable in Settings); the fans are controlled from boot
 - English and Dutch, following the system language
 - Updates: install automatically, download only, or not at all

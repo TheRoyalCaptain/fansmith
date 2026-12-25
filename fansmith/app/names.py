@@ -9,9 +9,21 @@ def profile_name(profile):
     return names.get(profile["id"], profile.get("name", ""))
 
 
+def degrees(celsius, unit="c"):
+    return f"{celsius * 9 / 5 + 32:.0f} °F" if unit == "f" else f"{celsius:.0f} °C"
+
+
+def fan_name(fan):
+    if fan["name"]:
+        return fan["name"]
+    if fan["chip"] in ("amdgpu", "radeon", "nouveau"):
+        return _("Graphics card fan")
+    return _("Fan {number}").format(number=fan["channel"])
+
+
 def with_entries(state, entries):
     """The profile to save when fans get new settings. Built-in profiles stay as they are."""
-    active = next(p for p in state["profiles"] if p["id"] == state["active"])
+    active = next(p for p in state["profiles"] if p["id"] == state["effective"])
     if active["id"] == "auto":
         data = {"name": _("Manual"), "base": "balanced", "fans": {}}
     elif active["builtin"]:

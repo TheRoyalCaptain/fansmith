@@ -1,9 +1,12 @@
 """The control loop and its safety rules. Call tick() once per second."""
 
+import collections
+import json
 import os
+import time
 import uuid
 
-from . import FansmithError, hardware, profiles, restore, store
+from . import FansmithError, automation, hardware, profiles, restore, store
 
 SENSOR_TRIES = 3       # failed readings before a fan goes to 100 %
 STALL_TICKS = 6
@@ -16,14 +19,27 @@ RPM_STEP = 5            # largest correction in %
 TEST_HIGH_TICKS = 6
 TEST_LOW_TICKS = 8
 TEST_ANSWER_TICKS = 300  # a finished test that is never answered expires
+OVERRIDE_EVERY = 5       # ticks between looking for running programs and the clock
+HISTORY = 600            # seconds of temperatures kept for the graph
+CALIBRATE_FROM = 60      # %
+CALIBRATE_STEP = 5
+CALIBRATE_WAIT = 4       # ticks per step
+CALIBRATE_MARGIN = 5     # added to the lowest duty at which the fan still turned
+SETTINGS_FORMAT = "fansmith-settings"
 TEST_START_BELOW = 65    # °C: the other fans stop during a test, so only when cool
 TEST_ABORT_AT = 75
 RESCAN_TICKS = 10        # finds drivers that load late
 
 
 class Controller:
-    def __init__(self, state_dir, run_dir, sysfs="/sys"):
+    def __init__(self, state_dir, run_dir, sysfs="/sys", programs=automation.running_programs,
+                 clock=time.localtime):
         self.sysfs = sysfs
+        self.programs, self.clock = programs, clock
+        self.override = None     # (key, profile_id, kind, name) from automation
+        self.dismissed = None    # an override the user overruled by picking a profile
+        self.history = collections.deque(maxlen=HISTORY)
+        self.rising = {}         # fan id -> ticks a higher speed has been wanted
         self.config_path = os.path.join(state_dir, "config.json")
         self.restore_path = os.path.join(run_dir, "restore.json")
         self.config, config_ok = store.load_config(self.config_path)
@@ -53,12 +69,15 @@ class Controller:
     def settings(self, fan_id):
         fan = self.hw.fans.get(fan_id)
         default = {"name": "", "role": "gpu" if fan and fan.is_gpu else "unknown",
-                   "enabled": bool(fan and fan.controllable), "allow_stop": False}
+                   "enabled": bool(fan and fan.controllable), "allow_stop": False, "min": 0}
         return {**default, **self.config["fans"].get(fan_id, {})}
 
     def floor(self, fan_id):
         s = self.settings(fan_id)
-        return 0 if s["allow_stop"] and s["role"] == "case" else profiles.FLOORS[s["role"]]
+        if s["allow_stop"] and s["role"] == "case":
+            return 0
+        # A measured minimum can only raise the floor of the role.
+        return max(profiles.FLOORS[s["role"]], s["min"])
 
     def _save(self):
         store.write_json(self.config_path, self.config)
@@ -151,6 +170,24 @@ class Controller:
                 return self.emergency
         return ""
 
+    @property
+    def effective(self):
+        """The profile in force: the chosen one, unless a program or the night hours say otherwise."""
+        if self.override and self.override[0] != self.dismissed:
+            return self.override[1]
+        return self.config["active"]
+
+    def update_override(self):
+        rules, schedule = self.config["rules"], self.config["schedule"]
+        before = self.effective
+        now = self.clock()
+        self.override = automation.override(
+            rules, schedule, self.programs() if rules else set(), now.tm_hour * 60 + now.tm_min)
+        if self.override is None or self.override[0] != self.dismissed:
+            self.dismissed = None
+        if self.effective != before:
+            self.duty.clear()
+
     def default_sensors(self, role):
         cpu, gpu = self.hw.first_sensor("cpu"), self.hw.first_sensor("gpu")
         # An unknown fan may well be cooling the graphics card, so it watches both.
@@ -162,7 +199,7 @@ class Controller:
 
         None for the BIOS profile.
         """
-        profile_id = profile_id or self.config["active"]
+        profile_id = profile_id or self.effective
         if profile_id == "auto":
             return None
         role = self.settings(fan_id)["role"]
@@ -192,6 +229,15 @@ class Controller:
             return (previous[0] if previous else 100), None  # short glitch: hold
         temp = max(values)
         wanted = max(self.floor(fan_id), round(profiles.interpolate(curve["points"], temp)))
+        delay = self.config["delay"]
+        if previous and delay and wanted > previous[0] \
+                and temp < self.config["critical"]["cpu"] - 10:
+            # Ignore short spikes; near the limit react at once.
+            self.rising[fan_id] = self.rising.get(fan_id, 0) + 1
+            if self.rising[fan_id] <= delay:
+                return previous[0], previous[1]
+        else:
+            self.rising.pop(fan_id, None)
         if previous and previous[1] is not None and wanted < previous[0]:
             if temp > previous[1] - HYSTERESIS:
                 return previous[0], previous[1]
@@ -236,13 +282,18 @@ class Controller:
         if self.ticks % RESCAN_TICKS == 0:
             self.rescan()
         self._read_sensors()
+        self._record()
+        if self.ticks % OVERRIDE_EVERY == 1:
+            self.update_override()
         self.emergency = self._critical_state()
         if self.test:
             if self.emergency or self._test_too_hot(TEST_ABORT_AT):
                 self.test = None
             else:
                 self._test_step()
-        testing = self.test["fan"] if self.test and self.test["phase"] != "done" else None
+        phase = self.test["phase"] if self.test else None
+        testing = self.test["fan"] if phase in ("high", "low", "calibrate") else None
+        stop_others = phase in ("high", "low")
         for fan_id, fan in list(self.hw.fans.items()):
             if fan_id == testing:
                 continue
@@ -251,7 +302,7 @@ class Controller:
                 continue
             if fan_id in self.faulted:
                 continue
-            if testing:
+            if stop_others:
                 self._drive(fan, 0)
                 self.duty.pop(fan_id, None)
                 self.stalls.pop(fan_id, None)
@@ -274,6 +325,16 @@ class Controller:
                 percent, temp = 100, None
             self.duty[fan_id] = [percent, temp]
             self._drive(fan, percent)
+
+    def _record(self):
+        def hottest(kind):
+            values = [self.temps[s.id] for s in self.hw.sensors.values()
+                      if s.kind == kind and self.temps.get(s.id) is not None]
+            return max(values) if values else None
+        self.history.append((hottest("cpu"), hottest("gpu")))
+
+    def get_history(self):
+        return {"cpu": [h[0] for h in self.history], "gpu": [h[1] for h in self.history]}
 
     # -- testing a fan -----------------------------------------------------------------------
 
@@ -310,7 +371,10 @@ class Controller:
             self.test = None
             return
         test["ticks"] += 1
-        if test["phase"] == "done":
+        if test["phase"] == "calibrate":
+            self._calibrate_step(fan)
+            return
+        if test["phase"] in ("done", "measured"):
             if test["ticks"] > TEST_ANSWER_TICKS:
                 self.test = None
             return
@@ -324,11 +388,57 @@ class Controller:
             test.update(phase="done", ticks=0, rpm_low=fan.rpm())
             self._release(fan.id)
 
+    def start_calibration(self, fan_id):
+        """Step a fan down to find where it stops turning. Only case fans go all the way down."""
+        fan = self._fan(fan_id)
+        if not fan.controllable:
+            raise FansmithError("read_only")
+        if not fan.rpm():
+            raise FansmithError("no_tachometer")
+        if self.test and self.test["phase"] not in ("done", "measured"):
+            raise FansmithError("test_running")
+        self._read_sensors()
+        if self._critical_state() or self._test_too_hot(TEST_START_BELOW):
+            raise FansmithError("too_hot")
+        self.faulted.discard(fan_id)
+        role = self.settings(fan_id)["role"]
+        lowest = 0 if role == "case" else profiles.FLOORS[role]
+        start = max(CALIBRATE_FROM, lowest)
+        self.test = {"fan": fan_id, "phase": "calibrate", "ticks": 0, "duty": start,
+                     "lowest": lowest, "spinning": None, "minimum": None, "stopped": False}
+
+    def _calibrate_step(self, fan):
+        test = self.test
+        self._drive(fan, test["duty"])
+        if fan.id in self.faulted:
+            self.test = None
+            return
+        if test["ticks"] < CALIBRATE_WAIT:
+            return
+        rpm = fan.rpm()
+        stopped = not rpm
+        if not stopped:
+            test["spinning"] = test["duty"]
+            if test["duty"] > test["lowest"]:
+                test.update(duty=max(test["lowest"], test["duty"] - CALIBRATE_STEP), ticks=0)
+                return
+        if test["spinning"] is None:
+            self.test = None  # never turned: nothing learned
+        else:
+            minimum = min(100, test["spinning"] + CALIBRATE_MARGIN) if stopped else 0
+            self.config["fans"][fan.id] = {**self.settings(fan.id), "min": minimum}
+            self._save()
+            test.update(phase="measured", ticks=0, minimum=minimum, stopped=stopped)
+        self.duty.pop(fan.id, None)
+        self.stalls.pop(fan.id, None)
+        self._release(fan.id)
+
     def confirm_test(self, fan_id, responded, role="unknown", name="", allow_stop=False):
         """Store what the user saw during a finished test: a fan that did not respond is left alone."""
         if not self.test or self.test["fan"] != fan_id or self.test["phase"] != "done":
             raise FansmithError("test_first")
-        settings = {"name": profiles.clean_name(name, allow_empty=True), "role": role,
+        settings = {**self.settings(fan_id),
+                    "name": profiles.clean_name(name, allow_empty=True), "role": role,
                     "enabled": responded is True, "allow_stop": allow_stop is True and role == "case"}
         if role not in profiles.ROLES:
             raise FansmithError("invalid_role")
@@ -369,6 +479,8 @@ class Controller:
         if profile_id not in profiles.BUILTIN and profile_id not in self.config["profiles"]:
             raise FansmithError("unknown_profile")
         self.config["active"] = profile_id
+        # A choice by hand wins until the program ends or the night hours are over.
+        self.dismissed = self.override[0] if self.override else None
         self.duty.clear()
         self.faulted.clear()
         self.stalled.clear()
@@ -397,6 +509,10 @@ class Controller:
         if self.config["active"] == profile_id:
             self.set_profile("balanced")
         del self.config["profiles"][profile_id]
+        self.config["rules"] = [r for r in self.config["rules"] if r["profile_id"] != profile_id]
+        if self.config["schedule"]["profile_id"] == profile_id:
+            self.config["schedule"] = dict(automation.NO_SCHEDULE)
+        self.update_override()
         self._save()
 
     def export_profile(self, profile_id):
@@ -418,6 +534,51 @@ class Controller:
         if mode not in store.UPDATE_MODES[1:]:
             raise FansmithError("invalid_mode")
         self.config["update_mode"] = mode
+        self._save()
+
+    def _profile_ids(self):
+        return (*profiles.BUILTIN, *self.config["profiles"])
+
+    def set_delay(self, seconds):
+        if isinstance(seconds, bool) or not isinstance(seconds, int) or not 0 <= seconds <= 30:
+            raise FansmithError("invalid_limit")
+        self.config["delay"] = seconds
+        self._save()
+
+    def set_schedule(self, schedule):
+        self.config["schedule"] = automation.validate_schedule(schedule, self._profile_ids())
+        self.dismissed = None
+        self.update_override()
+        self._save()
+
+    def set_rules(self, rules):
+        self.config["rules"] = automation.validate_rules(rules, self._profile_ids())
+        self.dismissed = None
+        self.update_override()
+        self._save()
+
+    def export_settings(self):
+        return json.dumps({"format": SETTINGS_FORMAT, "version": 1, "settings": self.config},
+                          indent=2)
+
+    def import_settings(self, text):
+        """Replace all settings by a backup, except what updates are allowed to do."""
+        if not isinstance(text, str) or len(text) > profiles.MAX_IMPORT:
+            raise FansmithError("invalid_import")
+        try:
+            data = json.loads(text)
+            if data.get("format") != SETTINGS_FORMAT or data.get("version") != 1:
+                raise FansmithError("invalid_import")
+            config = store.parse_config(data["settings"])
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError,
+                FansmithError) as error:
+            raise FansmithError("invalid_import") from error
+        config["update_mode"] = self.config["update_mode"]
+        self.release_all()
+        self.config = config
+        self.duty.clear()
+        self.dismissed = None
+        self.update_override()
         self._save()
 
     # -- lifecycle ---------------------------------------------------------------------------
@@ -458,7 +619,11 @@ class Controller:
         if self.failed_restore:
             warnings.add("restore_failed")
         return {
-            "active": self.config["active"], "profiles": listed, "fans": fans, "sensors": sensors,
+            "active": self.config["active"], "effective": self.effective,
+            "override": None if not self.override or self.override[0] == self.dismissed else
+            {"kind": self.override[2], "name": self.override[3]},
+            "delay": self.config["delay"], "schedule": self.config["schedule"],
+            "rules": self.config["rules"], "profiles": listed, "fans": fans, "sensors": sensors,
             "emergency": self.emergency, "warnings": sorted(warnings), "test": self.test,
             "critical": self.config["critical"], "update_mode": self.config["update_mode"],
         }

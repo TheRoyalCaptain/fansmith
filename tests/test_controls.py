@@ -10,7 +10,8 @@ try:
     from gi.repository import Gio, GLib
 
     from fansmith import profiles
-    from fansmith.app import cli, prefs, tray
+    from fansmith.app import alerts, cli, prefs, tray
+    from fansmith.app.names import degrees
     from fansmith.client import DemoClient
 except ImportError:  # pragma: no cover
     Gio = None
@@ -75,12 +76,25 @@ class Controls(unittest.TestCase):
         icon.click(tray.OPEN)
         self.assertEqual(opened, [1])
 
+    def test_alerts_fire_once_and_need_cooling_down(self):
+        state = {"emergency": "", "warnings": [], "fans": [],
+                 "sensors": [{"kind": "cpu", "temp": 81}]}
+        settings = {**prefs.DEFAULTS, "alarm": 80}
+        first = alerts.current(state, settings)
+        self.assertIn("alarm:cpu", first)
+        state["sensors"][0]["temp"] = 78
+        self.assertIn("alarm:cpu", alerts.current(state, settings, first))
+        self.assertNotIn("alarm:cpu", alerts.current(state, settings))
+        self.assertEqual(alerts.current(state, prefs.DEFAULTS), {})
+        self.assertEqual(degrees(100, "f"), "212 °F")
+
     def test_preferences_survive_damage(self):
         with tempfile.TemporaryDirectory() as tmp:
             file = os.path.join(tmp, "prefs.json")
             self.assertEqual(prefs.load(file), prefs.DEFAULTS)
-            prefs.save({"login": "off", "tray": False}, file)
-            self.assertEqual(prefs.load(file), {"login": "off", "tray": False})
+            chosen = {"login": "off", "tray": False, "notify": False, "alarm": 80, "unit": "f"}
+            prefs.save(chosen, file)
+            self.assertEqual(prefs.load(file), chosen)
             with open(file, "w") as f:
                 f.write("[]")
             self.assertEqual(prefs.load(file), prefs.DEFAULTS)

@@ -6,7 +6,8 @@ import os
 from gi.repository import GLib
 
 LOGIN = ("background", "window", "off")
-DEFAULTS = {"login": "background", "tray": True}
+UNITS = ("c", "f")
+DEFAULTS = {"login": "background", "tray": True, "notify": True, "alarm": 0, "unit": "c"}
 
 
 def path():
@@ -17,8 +18,12 @@ def load(file=None):
     try:
         with open(file or path(), encoding="utf-8") as f:
             data = json.load(f)
+        alarm = data.get("alarm", 0)
         return {"login": data["login"] if data.get("login") in LOGIN else DEFAULTS["login"],
-                "tray": data.get("tray") is not False}
+                "tray": data.get("tray") is not False,
+                "notify": data.get("notify") is not False,
+                "alarm": alarm if type(alarm) is int and 0 <= alarm <= 110 else 0,
+                "unit": data["unit"] if data.get("unit") in UNITS else "c"}
     except (OSError, ValueError, KeyError, AttributeError):
         return dict(DEFAULTS)
 

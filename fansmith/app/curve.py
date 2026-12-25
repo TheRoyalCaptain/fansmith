@@ -21,6 +21,7 @@ class CurveEditor(Gtk.Widget):
         self.points = [[40, 40], [80, 100]]
         self.temperature = None
         self.floor = 0
+        self.unit = "c"
         self.on_changed = on_changed
         self.dragging = None
         self.set_cursor_from_name("crosshair")
@@ -130,7 +131,7 @@ class CurveEditor(Gtk.Widget):
         for temp in range(low, high + 1, 10):
             x = self._to_screen(temp, 0)[0]
             self._line(snapshot, (x, TOP), (x, self.get_height() - BOTTOM), grid)
-            self._text(snapshot, f"{temp}°", x - 9, self.get_height() - BOTTOM + 5,
+            self._text(snapshot, f"{temp * 9 / 5 + 32:.0f}°" if self.unit == "f" else f"{temp}°", x - 9, self.get_height() - BOTTOM + 5,
                        _rgba(text, 0.6))
         if self.floor:
             y = self._to_screen(low, self.floor)[1]
