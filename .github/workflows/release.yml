@@ -12,8 +12,6 @@ jobs:
     environment: release
     permissions:
       contents: write
-      pages: write
-      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,4 +43,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+
+  publish:
+    needs: release
+    runs-on: ubuntu-26.04
+    environment: github-pages
+    permissions:
+      pages: write
+      id-token: write
+    steps:
       - uses: actions/deploy-pages@v5
