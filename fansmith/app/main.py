@@ -64,10 +64,10 @@ def main(argv=None):
     shots = argv[argv.index("--screenshot") + 1] if "--screenshot" in argv else None
     flags = Gio.ApplicationFlags.NON_UNIQUE if demo else Gio.ApplicationFlags.DEFAULT_FLAGS
     application = Adw.Application(application_id=APP_ID, flags=flags)
-    client = None
+    client = window = None
 
     def activate(app):
-        nonlocal client
+        nonlocal client, window
         window = app.get_active_window()
         if window is None:
             client = DemoClient() if demo else DBusClient()
@@ -79,9 +79,13 @@ def main(argv=None):
         window.present()
 
     application.connect("activate", activate)
+    application.set_accels_for_action("window.close", ["<Control>q", "<Control>w"])
     status = application.run([sys.argv[0]])
     if client:
         client.close()
+    if window is not None and window.restart_requested:
+        # Same command again; loads the files of a newly installed version.
+        os.execv(sys.executable, sys.orig_argv)
     return status
 
 

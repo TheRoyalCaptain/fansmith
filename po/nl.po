@@ -301,9 +301,6 @@ msgstr "{name} (kopie)"
 msgid "{name} (custom)"
 msgstr "{name} (aangepast)"
 
-msgid "Fansmith was updated. Close and reopen the app."
-msgstr "Fansmith is bijgewerkt. Sluit de app en open hem opnieuw."
-
 msgid "Test it to let Fansmith control it again."
 msgstr "Test de fan om Fansmith hem weer te laten regelen."
 
@@ -345,3 +342,21 @@ msgstr "Opgeslagen"
 
 msgid "Manual"
 msgstr "Handmatig"
+
+msgid "Fansmith was updated. Restart the app."
+msgstr "Fansmith is bijgewerkt. Herstart de app."
+
+msgid "Restart"
+msgstr "Herstarten"
+
+msgid "App"
+msgstr "App"
+
+msgid "The fans stay controlled when the app is closed."
+msgstr "De fans blijven geregeld als de app dicht is."
+
+msgid "This window"
+msgstr "Dit venster"
+
+msgid "Quit"
+msgstr "Afsluiten"
