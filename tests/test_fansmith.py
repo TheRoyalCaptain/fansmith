@@ -80,10 +80,35 @@ class Discovery(Base):
 
 
 class Control(Base):
-    def test_nothing_is_written_before_a_fan_is_enabled(self):
-        self.c.set_profile("performance")
+    def test_nothing_is_written_until_a_profile_is_chosen(self):
         self.run_ticks(3)
         self.assertEqual((self.mode(), self.pwm()), (2, 80))
+
+    def test_all_fans_work_out_of_the_box(self):
+        self.c.set_profile("silent")
+        self.run_ticks()
+        for channel in range(1, 6):
+            self.assertEqual((self.mode(channel), self.pwm(channel)), (1, 128))
+        self.assertEqual(self.fake.get(self.fake.gpu, "pwm1_enable"), 1)
+
+    def test_unidentified_fan_follows_the_graphics_card_too(self):
+        self.c.set_profile("balanced")
+        self.fake.set(self.fake.gpu, "temp1_input", 80000)
+        self.run_ticks()
+        self.assertEqual(self.pwm(), 255)
+
+    def test_stopped_fan_stays_stopped_after_a_restart(self):
+        self.c.disable_fan(CPU_FAN)
+        second = self.make()
+        second.set_profile("performance")
+        second.tick()
+        self.assertEqual(self.mode(), 2)
+
+    def test_empty_header_is_not_a_stalled_fan(self):
+        self.fake.set(self.fake.board, "fan3_input", 0)
+        self.c.set_profile("silent")
+        self.run_ticks(controller.STALL_TICKS + 1)
+        self.assertEqual((self.c.stalled, self.pwm(3)), (set(), 128))
 
     def test_fan_cannot_be_enabled_without_test(self):
         self.assertCode("test_first", self.c.confirm_test, CPU_FAN, True, "cpu", "", False)
@@ -232,7 +257,8 @@ class Safety(Base):
         with mock.patch.object(store, "write_json", side_effect=OSError("disk full")):
             self.c.config["active"] = "performance"
             self.run_ticks()
-        self.assertEqual((self.mode(), self.c.faulted), (2, {CPU_FAN}))
+        self.assertEqual(self.mode(), 2)
+        self.assertIn(CPU_FAN, self.c.faulted)
 
     def test_restore_file_holds_no_paths(self):
         with open(self.c.restore_path) as f:

@@ -166,9 +166,6 @@ msgstr "Geen moederbordfans gevonden. Mogelijk ontbreekt een driver."
 msgid "Not controlled by Fansmith"
 msgstr "Niet geregeld door Fansmith"
 
-msgid "Not controlled yet"
-msgstr "Nog niet geregeld"
-
 msgid "Nothing changed"
 msgstr "Er veranderde niets"
 
@@ -232,9 +229,6 @@ msgstr "Temperaturen"
 msgid "Test fan"
 msgstr "Fan testen"
 
-msgid "Test it first: it runs at full speed, then slower."
-msgstr "Test eerst: de fan draait op volle snelheid en daarna langzamer."
-
 msgid "Testing {name}"
 msgstr "{name} testen"
 
@@ -280,8 +274,8 @@ msgstr "Te heet: de fans draaien op volle snelheid."
 msgid "Undo"
 msgstr "Ongedaan maken"
 
-msgid "Unknown (protected like CPU)"
-msgstr "Onbekend (beschermd als CPU)"
+msgid "Not set (at least 50 %)"
+msgstr "Niet ingesteld (minimaal 50 %)"
 
 msgid "Updates"
 msgstr "Updates"
@@ -315,3 +309,6 @@ msgstr "{name} (aangepast)"
 
 msgid "Fansmith was updated. Close and reopen the app."
 msgstr "Fansmith is bijgewerkt. Sluit de app en open hem opnieuw."
+
+msgid "Test it to let Fansmith control it again."
+msgstr "Test de fan om Fansmith hem weer te laten regelen."

@@ -13,6 +13,9 @@ commits and docs in English (README also has a Dutch version).
   Unset means off until the first-run dialog is answered.
 - No build dependencies beyond the stdlib and dpkg-deb (own .mo compiler and APT index writer).
 
+- Supported fans are controlled without testing them first (maintainer's choice, replaces the
+  original "enable and test first" rule). The default profile stays Automatic (BIOS).
+
 ## Rules
 - Every sudo command, driver install, first real fan write and every release needs the
   maintainer's approval.

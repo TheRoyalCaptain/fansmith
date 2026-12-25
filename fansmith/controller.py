@@ -36,6 +36,7 @@ class Controller:
         self.duty = {}        # fan id -> [percent, temperature it was chosen at]
         self.stalls = {}
         self.stalled = set()
+        self.spinning = set()  # fans seen turning; an empty header is not a stalled fan
         self.faulted = set()
         self.emergency = ""
         self.cool = 0
@@ -48,7 +49,7 @@ class Controller:
     def settings(self, fan_id):
         fan = self.hw.fans.get(fan_id)
         default = {"name": "", "role": "gpu" if fan and fan.is_gpu else "unknown",
-                   "enabled": False, "allow_stop": False}
+                   "enabled": bool(fan and fan.controllable), "allow_stop": False}
         return {**default, **self.config["fans"].get(fan_id, {})}
 
     def floor(self, fan_id):
@@ -148,7 +149,8 @@ class Controller:
 
     def default_sensors(self, role):
         cpu, gpu = self.hw.first_sensor("cpu"), self.hw.first_sensor("gpu")
-        chosen = {"gpu": [gpu], "case": [cpu, gpu]}.get(role, [cpu])
+        # An unknown fan may well be cooling the graphics card, so it watches both.
+        chosen = {"gpu": [gpu], "case": [cpu, gpu], "unknown": [cpu, gpu]}.get(role, [cpu])
         return [s.id for s in chosen if s]
 
     def curve_for(self, fan_id, profile_id=None):
@@ -192,8 +194,11 @@ class Controller:
         if self.settings(fan.id)["role"] == "case" or rpm is None or percent <= 0:
             return False
         if rpm > 0:
+            self.spinning.add(fan.id)
             self.stalls[fan.id] = 0
             return fan.id in self.stalled
+        if fan.id not in self.spinning:
+            return False
         self.stalls[fan.id] = self.stalls.get(fan.id, 0) + 1
         if self.stalls[fan.id] >= STALL_TICKS:
             self.stalled.add(fan.id)
@@ -281,7 +286,7 @@ class Controller:
             self._release(fan.id)
 
     def confirm_test(self, fan_id, responded, role="unknown", name="", allow_stop=False):
-        """Enable a fan. Only possible after its test finished and the user saw it respond."""
+        """Store what the user saw during a finished test: a fan that did not respond is left alone."""
         if not self.test or self.test["fan"] != fan_id or self.test["phase"] != "done":
             raise FansmithError("test_first")
         settings = {"name": profiles.clean_name(name, allow_empty=True), "role": role,

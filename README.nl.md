@@ -29,8 +29,10 @@ sha256sum -c SHA256SUMS
 sudo apt install ./fansmith_*_all.deb
 ```
 
-Open **Fansmith** via het appmenu. Er wordt niets geregeld totdat je een fan hebt getest en hebt
-bevestigd dat hij reageerde.
+Open **Fansmith** via het appmenu. De BIOS blijft de baas totdat je een profiel kiest; daarna
+volgen alle ondersteunde fans dat profiel, zonder instellen. Geef daarna bij **Fans** aan wat elke
+fan koelt: tot die tijd draait hij op minimaal 50% en volgt hij de warmste van CPU en videokaart.
+Controleer één keer of elke fan reageert (**Fan testen**).
 
 ## Verwijderen
 
@@ -68,7 +70,8 @@ beveiliging uit te zetten. Gebruik `force_id`, `fix_pwm_polarity`, `ignore_resou
 - De oorspronkelijke stand wordt vastgelegd vóór de eerste wijziging en teruggezet als de dienst
   stopt, faalt of crasht. Lukt dat niet, dan draait de fan op 100%.
 - Een defecte sensor of kritieke temperatuur betekent 100%.
-- CPU-fans en pompen stoppen nooit. Een fan met onbekende rol geldt als CPU-fan.
+- CPU-fans en pompen stoppen nooit. Een fan zonder rol draait nooit onder 50%, wat voor sommige
+  pompen toch te laag kan zijn (stel de rol Pomp in voor 60%).
 - Vóór slaapstand gaan de fans terug naar de BIOS; daarna komt je profiel terug.
 
 ## Bekende beperkingen en risico's
