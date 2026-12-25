@@ -34,8 +34,10 @@ commits and docs in English (README also has a Dutch version).
 ## Status
 - [x] Core, service, app, tests (simulated hardware)
 - [x] .deb, APT repository, CI, release workflow
-- [ ] Install and verify on the test PC (needs approval)
-- [ ] v0.1.0-beta.1 release (needs approval)
+- [ ] Install and verify on the test PC. Approved: installing from the release and driving the real
+      fans. Still to check: every fan responds, BIOS switch-back, suspend, polkit dialogs.
+- [x] v0.1.0-beta.1 released 2026-12-25; download, checksum and APT repository verified.
+- [ ] Update through the app, needs a second release (ask first).
 
 ## Layout and commands
 - `fansmith/`: hardware, controller (safety), service (D-Bus), restore, updater, app/.
