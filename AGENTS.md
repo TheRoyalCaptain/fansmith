@@ -37,7 +37,10 @@ commits and docs in English (README also has a Dutch version).
 - [ ] Install and verify on the test PC. Approved: installing from the release and driving the real
       fans. Still to check: every fan responds, BIOS switch-back, suspend, polkit dialogs.
 - [x] v0.1.0-beta.1 released 2026-12-25; download, checksum and APT repository verified.
-- [ ] Update through the app, needs a second release (ask first).
+- [x] v0.1.0-beta.2 released 2026-12-25.
+- [ ] Verify the update through the app (beta1 -> beta2) on the test PC.
+- [x] Real fan control confirmed on all 5 board headers (beta1). pwm4 is most likely the case fan
+      that cools the graphics card: it needs role "gpu".
 
 ## Layout and commands
 - `fansmith/`: hardware, controller (safety), service (D-Bus), restore, updater, app/.
