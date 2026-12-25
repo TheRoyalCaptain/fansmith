@@ -284,6 +284,93 @@ class Testing(Base):
         self.assertEqual((self.c.test, self.mode()), (None, 2))
 
 
+class FixedSpeed(Base):
+    def use(self, entry, fan_id=CASE_FAN):
+        profile = self.c.save_profile({"name": "m", "fans": {fan_id: entry}})
+        self.c.set_profile(profile)
+
+    def test_percentage_respects_the_floor(self):
+        self.enable(CASE_FAN, "cpu")
+        self.use({"percent": 70})
+        self.run_ticks()
+        self.assertEqual(self.pwm(2), round(70 * 2.55))
+        self.use({"percent": 0})
+        self.run_ticks()
+        self.assertEqual(self.pwm(2), round(30 * 2.55))
+
+    def simulate(self, ticks):
+        for _ in range(ticks):
+            self.fake.set(self.fake.board, "fan2_input", self.pwm(2) * 8)
+            self.c.tick()
+
+    def test_target_rpm_is_approached_and_held(self):
+        self.enable(CASE_FAN, "case")
+        self.use({"rpm": 1200})
+        self.simulate(90)
+        self.assertLess(abs(self.pwm(2) * 8 - 1200), 60)
+
+    def test_unreachable_target_stays_within_limits(self):
+        self.enable(CASE_FAN, "cpu")
+        self.use({"rpm": 9000})
+        self.simulate(90)
+        self.assertEqual(self.pwm(2), 255)
+        self.use({"rpm": 100})
+        self.simulate(90)
+        self.assertEqual(self.pwm(2), round(30 * 2.55))
+
+    def test_target_without_tachometer_means_full_speed(self):
+        self.use({"rpm": 900}, GPU_PWM)
+        self.run_ticks()
+        self.assertEqual(self.fake.get(self.fake.gpu, "pwm1"), 255)
+
+    def test_safety_limit_beats_a_fixed_speed(self):
+        self.use({"percent": 40})
+        self.cpu(95)
+        self.run_ticks()
+        self.assertEqual(self.pwm(2), 255)
+
+    def test_fixed_speeds_survive_export_and_bad_ones_are_refused(self):
+        first = self.c.save_profile({"name": "m", "fans": {CPU_FAN: {"percent": 55},
+                                                          CASE_FAN: {"rpm": 900}}})
+        second = self.c.import_profile(self.c.export_profile(first))
+        self.assertEqual(self.c.config["profiles"][first], self.c.config["profiles"][second])
+        for entry in ({"percent": 101}, {"rpm": 0}, {"percent": 5, "rpm": 500}, {"rpm": "1"}, 7):
+            with self.assertRaises(FansmithError):
+                self.c.save_profile({"name": "m", "fans": {CPU_FAN: entry}})
+
+
+class OtherFansDuringTest(Base):
+    def test_others_stop_and_come_back(self):
+        self.c.set_profile("balanced")
+        self.run_ticks()
+        before = self.pwm(1)
+        self.c.start_test(CASE_FAN)
+        self.run_ticks()
+        self.assertEqual((self.pwm(1), self.pwm(2), self.pwm(3)), (0, 255, 0))
+        self.run_ticks(controller.TEST_HIGH_TICKS + controller.TEST_LOW_TICKS)
+        self.assertEqual(self.pwm(1), before)
+
+    def test_bios_gets_the_others_back_after_the_test(self):
+        self.c.start_test(CASE_FAN)
+        self.run_ticks(controller.TEST_HIGH_TICKS + controller.TEST_LOW_TICKS + 1)
+        for channel in range(1, 6):
+            self.assertEqual(self.mode(channel), 2)
+
+    def test_warming_up_ends_the_test_and_restarts_the_others(self):
+        self.c.start_test(CASE_FAN)
+        self.run_ticks()
+        self.cpu(76)
+        self.run_ticks()
+        self.assertEqual((self.c.test, self.mode(1)), (None, 2))
+
+    def test_crash_during_a_test_restores_every_fan(self):
+        self.c.start_test(CASE_FAN)
+        self.run_ticks()
+        restore.restore_all(self.c.restore_path, self.sys)
+        for channel in range(1, 6):
+            self.assertEqual(self.mode(channel), 2)
+
+
 class OldAmd(Base):
     def test_mode_zero_is_restored_as_zero(self):
         self.enable(GPU_PWM, "gpu")

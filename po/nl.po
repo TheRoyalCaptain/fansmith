@@ -52,9 +52,6 @@ msgstr "Controleer deze fan: {names}"
 msgid "Curve"
 msgstr "Curve"
 
-msgid "Curve saved"
-msgstr "Curve opgeslagen"
-
 msgid "Delete"
 msgstr "Verwijderen"
 
@@ -100,8 +97,8 @@ msgstr "Fans"
 msgid "Fansmith controls this fan"
 msgstr "Fansmith regelt deze fan"
 
-msgid "Full speed. Watch and listen."
-msgstr "Volle snelheid. Kijk en luister."
+msgid "The other fans stop for a moment. Full speed: watch and listen."
+msgstr "De andere fans stoppen even. Volle snelheid: kijk en luister."
 
 msgid "Graphics card"
 msgstr "Videokaart"
@@ -204,9 +201,6 @@ msgstr "Veiligheid"
 
 msgid "Save"
 msgstr "Opslaan"
-
-msgid "Save curve"
-msgstr "Curve opslaan"
 
 msgid "Settings"
 msgstr "Instellingen"
@@ -312,3 +306,42 @@ msgstr "Fansmith is bijgewerkt. Sluit de app en open hem opnieuw."
 
 msgid "Test it to let Fansmith control it again."
 msgstr "Test de fan om Fansmith hem weer te laten regelen."
+
+msgid "Fixed percentage"
+msgstr "Vast percentage"
+
+msgid "Target speed (rpm)"
+msgstr "Doeltoerental (rpm)"
+
+msgid "Set all fans at once"
+msgstr "Alle fans tegelijk instellen"
+
+msgid "Ignores temperature until the safety limit"
+msgstr "Negeert de temperatuur tot aan de veiligheidsgrens"
+
+msgid "How"
+msgstr "Manier"
+
+msgid "Percentage"
+msgstr "Percentage"
+
+msgid "Speed (rpm)"
+msgstr "Toerental (rpm)"
+
+msgid "Apply to all"
+msgstr "Op alle toepassen"
+
+msgid "Each fan keeps its own lowest speed"
+msgstr "Elke fan houdt zijn eigen ondergrens"
+
+msgid "Speed set"
+msgstr "Snelheid ingesteld"
+
+msgid "Speed"
+msgstr "Snelheid"
+
+msgid "Saved"
+msgstr "Opgeslagen"
+
+msgid "Manual"
+msgstr "Handmatig"

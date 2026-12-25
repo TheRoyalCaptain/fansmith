@@ -7,12 +7,29 @@ from .curve import CurveEditor
 from .i18n import _
 
 MODES = ("auto", "download", "off")
+KINDS = ("curve", "percent", "rpm")
 
 
 def profile_name(profile):
     names = {"silent": _("Silent"), "balanced": _("Balanced"),
              "performance": _("Performance"), "auto": _("Automatic (BIOS)")}
     return names.get(profile["id"], profile.get("name", ""))
+
+
+def kind_name(kind):
+    return {"curve": _("Curve"), "percent": _("Fixed percentage"),
+            "rpm": _("Target speed (rpm)")}[kind]
+
+
+def kind_of(curve):
+    return next((k for k in ("percent", "rpm") if k in curve), "curve")
+
+
+def number_row(title, low, high, step, value):
+    row = Adw.SpinRow.new_with_range(low, high, step)
+    row.set_title(title)
+    row.set_value(value)
+    return row
 
 
 def role_name(role):
@@ -238,6 +255,8 @@ class Window(Adw.ApplicationWindow):
         group.add(self._combo(_("Active profile"), [profile_name(p) for p in items],
                               ids.index(state["active"]),
                               lambda i: self.call("set_profile", profile_id=ids[i])))
+        if any(f["controllable"] and f["enabled"] for f in state["fans"]):
+            group.add(self._all_fans_row())
         page.add(group)
 
         fans = Adw.PreferencesGroup(title=_("Fans"))
@@ -269,6 +288,38 @@ class Window(Adw.ApplicationWindow):
                 lambda s: "–" if s["temp"] is None else f"{s['temp']:.0f} °C"))
         page.add(temps)
         return page
+
+    def _all_fans_row(self):
+        """One fixed speed for every controlled fan at once."""
+        expander = Adw.ExpanderRow(title=_("Set all fans at once"),
+                                   subtitle=_("Ignores temperature until the safety limit"))
+        kinds = ["percent", "rpm"]
+        choice = Adw.ComboRow(title=_("How"),
+                              model=Gtk.StringList.new([kind_name(k) for k in kinds]))
+        percent = number_row(_("Percentage"), 0, 100, 5, 60)
+        rpm = number_row(_("Speed (rpm)"), *profiles.RPM_RANGE, 50, 1000)
+        rpm.set_visible(False)
+
+        def switched(row, _spec):
+            percent.set_visible(row.get_selected() == 0)
+            rpm.set_visible(row.get_selected() == 1)
+
+        choice.connect("notify::selected", switched)
+        apply = Gtk.Button(label=_("Apply to all"), valign=Gtk.Align.CENTER)
+        apply.add_css_class("suggested-action")
+        apply.connect("clicked", lambda _b: self.set_all(
+            kinds[choice.get_selected()],
+            int((percent if choice.get_selected() == 0 else rpm).get_value())))
+        row = Adw.ActionRow(title=_("Each fan keeps its own lowest speed"))
+        row.add_suffix(apply)
+        for child in (choice, percent, rpm, row):
+            expander.add_row(child)
+        return expander
+
+    def set_all(self, kind, value):
+        fans = [f for f in self.state["fans"] if f["controllable"] and f["enabled"]
+                and (kind != "rpm" or f["rpm"] is not None)]
+        self.save_entries({f["id"]: {kind: value} for f in fans}, _("Speed set"))
 
     def _value_updater(self, label, key, item_id, render):
         def update(state):
@@ -348,22 +399,43 @@ class Window(Adw.ApplicationWindow):
 
     def _curve_group(self, fan):
         state = self.state
-        group = Adw.PreferencesGroup(title=_("Curve"))
+        group = Adw.PreferencesGroup(title=_("Speed"))
         curve = fan["curve"]
         if curve is None:
             group.set_description(_("The BIOS controls the fans. Pick another profile to edit."))
             return group
-        group.set_description(_("Drag points. Double-click adds one, right-click removes one. "
-                                "The thin line is the lowest allowed speed."))
-        chosen = list(curve["sensors"])
+        kinds = [k for k in KINDS if k != "rpm" or fan["rpm"] is not None]
+        kind = kind_of(curve)
+        if kind not in kinds:
+            kinds.append(kind)
+        chosen = list(curve.get("sensors", []))
 
         def changed():
             self.dirty = True
-            save.set_sensitive(bool(chosen))
+            save.set_sensitive(True)
+
+        choice = Adw.ComboRow(title=_("How"),
+                              model=Gtk.StringList.new([kind_name(k) for k in kinds]))
+        choice.set_selected(kinds.index(kind))
+        group.add(choice)
+        percent = number_row(_("Percentage"), fan["floor"], 100, 5,
+                             curve.get("percent", max(fan["floor"], 60)))
+        rpm = number_row(_("Speed (rpm)"), *profiles.RPM_RANGE, 50,
+                         curve.get("rpm", fan["rpm"] or 1000))
+        for row in (percent, rpm):
+            row.connect("notify::value", lambda *_a: changed())
+            group.add(row)
 
         editor = CurveEditor(changed)
-        editor.set_curve(curve["points"], fan["floor"])
-        group.add(editor)
+        editor.set_curve(curve.get("points") or profiles.builtin_points("balanced", fan["role"]),
+                         fan["floor"])
+        curve_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12)
+        help_text = Gtk.Label(
+            label=_("Drag points. Double-click adds one, right-click removes one. "
+                    "The thin line is the lowest allowed speed."), wrap=True, xalign=0)
+        help_text.add_css_class("dim-label")
+        curve_box.append(help_text)
+        curve_box.append(editor)
 
         def follow(latest):
             temps = [s["temp"] for s in latest["sensors"]
@@ -372,8 +444,11 @@ class Window(Adw.ApplicationWindow):
             editor.queue_draw()
         self.live.append(follow)
 
+        sensors = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        sensors.add_css_class("boxed-list")
         expander = Adw.ExpanderRow(title=_("Temperature sensors"),
                                    subtitle=_("The warmest one counts"))
+        sensors.append(expander)
         for sensor in state["sensors"]:
             if sensor["temp"] is None and sensor["id"] not in chosen:
                 continue
@@ -392,39 +467,63 @@ class Window(Adw.ApplicationWindow):
             row.add_prefix(check)
             row.set_activatable_widget(check)
             expander.add_row(row)
-        group.add(expander)
+        curve_box.append(sensors)
+        group.add(curve_box)
+
+        def show_kind():
+            selected = kinds[choice.get_selected()]
+            percent.set_visible(selected == "percent")
+            rpm.set_visible(selected == "rpm")
+            curve_box.set_visible(selected == "curve")
+
+        def switched(*_args):
+            show_kind()
+            changed()
 
         buttons = Gtk.Box(spacing=12, halign=Gtk.Align.END, margin_top=12)
         undo = Gtk.Button(label=_("Undo"))
-        save = Gtk.Button(label=_("Save curve"), sensitive=False)
+        save = Gtk.Button(label=_("Save"), sensitive=False)
         save.add_css_class("suggested-action")
+        choice.connect("notify::selected", switched)
+        show_kind()
 
         def revert(_button):
             self.dirty, self.shape = False, None
             self.refresh()
 
+        def store(_button):
+            selected = kinds[choice.get_selected()]
+            if selected == "curve":
+                entry = {"sensors": chosen[:8], "points": editor.points}
+            else:
+                row = percent if selected == "percent" else rpm
+                entry = {selected: int(row.get_value())}
+            self.save_entries({fan["id"]: entry}, _("Saved"))
+
         undo.connect("clicked", revert)
-        save.connect("clicked", lambda _b: self.save_curve(fan["id"], chosen[:8], editor.points))
+        save.connect("clicked", store)
         buttons.append(undo)
         buttons.append(save)
         group.add(buttons)
         return group
 
-    def save_curve(self, fan_id, sensors, points):
-        """Built-in profiles stay as they are: editing one creates a copy."""
+    def save_entries(self, entries, message):
+        """Built-in profiles stay as they are: changing one creates a copy."""
         active = next(p for p in self.state["profiles"] if p["id"] == self.state["active"])
-        if active["builtin"]:
+        if active["id"] == "auto":
+            data = {"name": _("Manual"), "base": "balanced", "fans": {}}
+        elif active["builtin"]:
             data = {"name": _("{name} (custom)").format(name=profile_name(active)),
                     "base": active["id"], "fans": {}}
         else:
             data = {"id": active["id"], "name": active["name"], "base": active["base"],
                     "fans": dict(active["fans"])}
-        data["fans"][fan_id] = {"sensors": sensors, "points": points}
+        data["fans"].update(entries)
 
         def saved(profile_id):
             self.dirty = False
             self.call("set_profile", profile_id=profile_id or active["id"])
-            self.toast(_("Curve saved"))
+            self.toast(message)
 
         self.call("save_profile", saved, data=data)
 
@@ -481,7 +580,7 @@ class Window(Adw.ApplicationWindow):
         fan = next((f for f in self.state["fans"] if f["id"] == fan_id), None)
         rpm = fan and fan["rpm"]
         if test["phase"] == "high":
-            text = _("Full speed. Watch and listen.")
+            text = _("The other fans stop for a moment. Full speed: watch and listen.")
         elif test["phase"] == "low":
             text = _("Now slower.")
         else:

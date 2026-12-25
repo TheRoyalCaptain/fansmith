@@ -13,6 +13,7 @@ BUILTIN = ("silent", "balanced", "performance", "auto")
 FORMAT = "fansmith-profile"
 MAX_PROFILES = 50
 MAX_IMPORT = 64 * 1024
+RPM_RANGE = (100, 10000)
 
 _CPU = {
     "silent": [[40, 30], [60, 40], [75, 65], [85, 100]],
@@ -102,8 +103,24 @@ def validate_points(points):
     return result
 
 
+def _validate_entry(entry):
+    """One fan in a profile: a curve {sensors, points}, a fixed {percent} or a target {rpm}."""
+    if not isinstance(entry, dict):
+        raise FansmithError("invalid_profile")
+    if set(entry) == {"percent"}:
+        return {"percent": _number(entry["percent"], 0, 100)}
+    if set(entry) == {"rpm"}:
+        return {"rpm": _number(entry["rpm"], *RPM_RANGE)}
+    if set(entry) - {"sensors", "points"}:
+        raise FansmithError("invalid_profile")
+    sensors = entry.get("sensors", [])
+    if not isinstance(sensors, list) or len(sensors) > 8 or not all(map(_valid_id, sensors)):
+        raise FansmithError("invalid_profile")
+    return {"sensors": list(sensors), "points": validate_points(entry.get("points"))}
+
+
 def validate_profile(data):
-    """Return a clean copy of a custom profile: {name, base, fans: {fan_id: {sensors, points}}}."""
+    """Return a clean copy of a custom profile: {name, base, fans: {fan_id: entry}}."""
     if not isinstance(data, dict) or set(data) - {"id", "name", "base", "fans"}:
         raise FansmithError("invalid_profile")
     base = data.get("base", "balanced")
@@ -114,12 +131,9 @@ def validate_profile(data):
         raise FansmithError("invalid_profile")
     clean = {}
     for fan_id, entry in fans.items():
-        if not _valid_id(fan_id) or not isinstance(entry, dict) or set(entry) - {"sensors", "points"}:
+        if not _valid_id(fan_id):
             raise FansmithError("invalid_profile")
-        sensors = entry.get("sensors", [])
-        if not isinstance(sensors, list) or len(sensors) > 8 or not all(map(_valid_id, sensors)):
-            raise FansmithError("invalid_profile")
-        clean[fan_id] = {"sensors": list(sensors), "points": validate_points(entry.get("points"))}
+        clean[fan_id] = _validate_entry(entry)
     return {"name": clean_name(data.get("name")), "base": base, "fans": clean}
 
 

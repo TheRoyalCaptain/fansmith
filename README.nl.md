@@ -15,6 +15,8 @@ Beheer de fans van je computer met profielen op Ubuntu. [English version](README
 - Live temperaturen, toerentallen en het actieve profiel
 - Stil, Gebalanceerd, Prestaties en Automatisch (BIOS), plus eigen profielen met import/export
 - Een curve per fan met versleepbare punten en zelfgekozen temperatuursensoren
+- Of een vast percentage of doeltoerental, per fan of voor alle fans tegelijk (negeert de
+  temperatuur tot de veiligheidsgrens; voor rpm is een toerentalmeting nodig)
 - Rollen (CPU-koeler, pomp, koeling videokaart, kastfan) die de laagste snelheid bepalen
 - Engels en Nederlands, volgens de systeemtaal
 - Updates: automatisch installeren, alleen downloaden of helemaal niet
@@ -73,8 +75,10 @@ beveiliging uit te zetten. Gebruik `force_id`, `fix_pwm_polarity`, `ignore_resou
 - De oorspronkelijke stand wordt vastgelegd vóór de eerste wijziging en teruggezet als de dienst
   stopt, faalt of crasht. Lukt dat niet, dan draait de fan op 100%.
 - Een defecte sensor of kritieke temperatuur betekent 100%.
-- CPU-fans en pompen stoppen nooit. Een fan zonder rol draait nooit onder 50%, wat voor sommige
+- CPU-fans en pompen stoppen nooit, behalve tijdens een fantest. Een fan zonder rol draait nooit onder 50%, wat voor sommige
   pompen toch te laag kan zijn (stel de rol Pomp in voor 60%).
+- Tijdens een fantest stoppen alle andere geregelde fans ongeveer 15 seconden, ook de CPU-fan en
+  pomp. Een test start alleen onder 65 °C en breekt af bij 75 °C.
 - Vóór slaapstand gaan de fans terug naar de BIOS; daarna komt je profiel terug.
 
 ## Bekende beperkingen en risico's

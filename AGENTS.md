@@ -47,3 +47,5 @@ commits and docs in English (README also has a Dutch version).
   also in the `release` environment secret `APT_SIGNING_KEY`. Never commit it.
 - Releases: push tag `vX.Y.Z-beta.N` after approval; bump `__version__` and the metainfo first.
 - Not yet: RDNA3+ fan curves, NVIDIA, USB coolers.
+- A fan test stops all other controlled fans, CPU and pump too (maintainer's request); only
+  below 65 °C, aborted at 75 °C.
