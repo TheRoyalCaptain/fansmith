@@ -13,11 +13,15 @@ Control your computer fans with profiles on Ubuntu. [Nederlandse versie](README.
 ## Features
 
 - Live temperatures, fan speeds and the active profile
-- Silent, Balanced, Performance and Automatic (BIOS), plus your own profiles with import/export
+- Ultra silent, Silent, Balanced, Performance, Max power and Automatic (BIOS), plus your own profiles with import/export
 - A curve per fan with draggable points and the temperature sensors you choose
 - Or a fixed percentage or target rpm, per fan or for all fans at once (ignores temperature until
   the safety limit; needs a speed reading for rpm)
 - Roles (CPU cooler, pump, graphics card cooling, case fan) that decide the lowest speed
+- Also from the top bar icon, a right-click on the dock icon, Ctrl+1 to Ctrl+6, or a terminal:
+  `fansmith-ctl status`, `fansmith-ctl use silent`, `fansmith-ctl all 60` (bind these to your own
+  shortcuts in GNOME Settings)
+- Starts in the background at login (changeable in Settings); the fans are controlled from boot
 - English and Dutch, following the system language
 - Updates: install automatically, download only, or not at all
 

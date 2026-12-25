@@ -27,7 +27,7 @@ class Package(unittest.TestCase):
     def test_contents(self):
         listing = subprocess.run(["dpkg-deb", "-c", self.deb], check=True, capture_output=True,
                                  text=True).stdout
-        for path in ("usr/bin/fansmith", "fansmith.service", "fansmith-archive-keyring.gpg",
+        for path in ("usr/bin/fansmith", "usr/bin/fansmith-ctl", "xdg/autostart", "fansmith.service", "fansmith-archive-keyring.gpg",
                      "locale/nl/LC_MESSAGES/fansmith.mo", "fansmith/restore.py",
                      "polkit-1/actions", "applications/", "apps/"):
             self.assertIn(path, listing)

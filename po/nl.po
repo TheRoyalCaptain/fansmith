@@ -360,3 +360,60 @@ msgstr "Dit venster"
 
 msgid "Quit"
 msgstr "Afsluiten"
+
+msgid "Ultra silent"
+msgstr "Ultrastil"
+
+msgid "Max power"
+msgstr "Maximaal vermogen"
+
+msgid "Open Fansmith"
+msgstr "Fansmith openen"
+
+msgid "Error: {code}"
+msgstr "Fout: {code}"
+
+msgid "Unknown profile: {name}"
+msgstr "Onbekend profiel: {name}"
+
+msgid "Control Fansmith."
+msgstr "Fansmith bedienen."
+
+msgid "show fans and temperatures"
+msgstr "fans en temperaturen tonen"
+
+msgid "list the profiles"
+msgstr "profielen tonen"
+
+msgid "activate a profile"
+msgstr "een profiel activeren"
+
+msgid "set all fans to a percentage"
+msgstr "alle fans op een percentage zetten"
+
+msgid "Profile: {name}"
+msgstr "Profiel: {name}"
+
+msgid "At login"
+msgstr "Bij het inloggen"
+
+msgid "Start in the background"
+msgstr "Op de achtergrond"
+
+msgid "Open the window"
+msgstr "Venster openen"
+
+msgid "Do not start"
+msgstr "Niet starten"
+
+msgid "Icon in the top bar"
+msgstr "Icoon in de bovenbalk"
+
+msgid "Applies after a restart of the app"
+msgstr "Werkt na het herstarten van de app"
+
+msgid "Keyboard shortcuts"
+msgstr "Sneltoetsen"
+
+msgid "Ctrl+1 to Ctrl+6 pick a profile, Ctrl+Q quits"
+msgstr "Ctrl+1 tot en met Ctrl+6 kiest een profiel, Ctrl+Q sluit af"

@@ -65,13 +65,20 @@ class DemoClient:
 
     install_update = check_updates
 
+    @staticmethod
+    def _later(done, result, error):
+        def once():
+            done(result, error)
+            return False  # whatever the callback returns, answer only once
+        GLib.idle_add(once)
+
     def call(self, method, args, done):
         try:
             args = api.parse(method, json.dumps(args))
             result = api.dispatch(self.controller, method, args, self)
-            GLib.idle_add(done, json.loads(json.dumps(result)), None)
+            self._later(done, json.loads(json.dumps(result)), None)
         except FansmithError as error:
-            GLib.idle_add(done, None, error.code)
+            self._later(done, None, error.code)
 
     def close(self):
         GLib.source_remove(self.source)

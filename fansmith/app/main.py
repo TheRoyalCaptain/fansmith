@@ -12,6 +12,8 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk  # noqa: E402
 
 from .. import APP_ID  # noqa: E402
 from ..client import DBusClient, DemoClient  # noqa: E402
+from . import prefs  # noqa: E402
+from .tray import Tray  # noqa: E402
 from .window import Window  # noqa: E402
 
 
@@ -62,30 +64,65 @@ def main(argv=None):
         return 1
     demo = "--demo" in argv
     shots = argv[argv.index("--screenshot") + 1] if "--screenshot" in argv else None
+    autostart = "--autostart" in argv
+    if autostart and prefs.load()["login"] == "off":
+        return 0
     flags = Gio.ApplicationFlags.NON_UNIQUE if demo else Gio.ApplicationFlags.DEFAULT_FLAGS
     application = Adw.Application(application_id=APP_ID, flags=flags)
-    client = window = None
+    client = window = tray = prefs_file = None
 
-    def activate(app):
-        nonlocal client, window
-        window = app.get_active_window()
+    def show():
+        nonlocal window
         if window is None:
-            client = DemoClient() if demo else DBusClient()
-            if demo:
-                prepare_demo(client)
-            window = Window(app, client)
+            window = Window(application, client, prefs_file)
+            window.tray = tray
             if shots:
                 screenshot(window, shots)
+        window.start_refreshing()
         window.present()
 
+    def start(app):
+        nonlocal client, tray, prefs_file
+        client = DemoClient() if demo else DBusClient()
+        if demo:
+            prefs_file = os.path.join(client.tmp, "prefs.json")
+            prepare_demo(client)
+        chosen = prefs.load(prefs_file)
+        if chosen["tray"] and not shots and app.get_dbus_connection():
+            tray = Tray(app.get_dbus_connection(), client, show, app.quit, lambda: None)
+            app.hold()
+        if autostart and tray and chosen["login"] == "background":
+            def check():
+                # No top bar to live in: better visible than running unnoticed.
+                if not tray.available:
+                    show()
+                return False
+            GLib.timeout_add_seconds(15, check)
+        else:
+            show()
+
+    def activate(_app):
+        # A second launch shows the window of the running app.
+        if client is not None and not first[0]:
+            show()
+        first[0] = False
+
+    first = [True]
+    application.connect("startup", start)
     application.connect("activate", activate)
-    application.set_accels_for_action("window.close", ["<Control>q", "<Control>w"])
+    application.set_accels_for_action("window.close", ["<Control>w"])
+    quit_action = Gio.SimpleAction.new("quit", None)
+    quit_action.connect("activate", lambda *_args: application.quit())
+    application.add_action(quit_action)
+    application.set_accels_for_action("app.quit", ["<Control>q"])
     status = application.run([sys.argv[0]])
+    if tray:
+        tray.close()
     if client:
         client.close()
     if window is not None and window.restart_requested:
         # Same command again; loads the files of a newly installed version.
-        os.execv(sys.executable, sys.orig_argv)
+        os.execv(sys.executable, [a for a in sys.orig_argv if a != "--autostart"])
     return status
 
 

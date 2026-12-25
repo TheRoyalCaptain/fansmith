@@ -40,6 +40,8 @@ FILES = {
     "data/fansmith.sources": "etc/apt/sources.list.d/fansmith.sources",
     "data/fansmith-archive-keyring.gpg": "usr/share/keyrings/fansmith-archive-keyring.gpg",
     "data/fansmith.sh": "usr/bin/fansmith",
+    "data/fansmith-ctl.sh": "usr/bin/fansmith-ctl",
+    "data/fansmith-autostart.desktop": "etc/xdg/autostart/fansmith-autostart.desktop",
     "LICENSE": "usr/share/doc/fansmith/copyright",
 }
 
@@ -57,10 +59,11 @@ def build(output_dir=ROOT / "dist"):
         debian = stage / "DEBIAN"
         debian.mkdir()
         (debian / "control").write_text(CONTROL.format(version=__version__, size=size))
-        (debian / "conffiles").write_text("/etc/apt/sources.list.d/fansmith.sources\n")
+        (debian / "conffiles").write_text("/etc/apt/sources.list.d/fansmith.sources\n"
+                                          "/etc/xdg/autostart/fansmith-autostart.desktop\n")
         for script in ("postinst", "prerm", "postrm"):
             shutil.copyfile(ROOT / "data/debian" / script, debian / script)
-        executables = {stage / "usr/bin/fansmith", debian / "postinst", debian / "prerm",
+        executables = {stage / "usr/bin/fansmith", stage / "usr/bin/fansmith-ctl", debian / "postinst", debian / "prerm",
                        debian / "postrm"}
         for path in [stage, *stage.rglob("*")]:
             path.chmod(0o755 if path.is_dir() or path in executables else 0o644)

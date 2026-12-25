@@ -3,17 +3,13 @@
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import URL, __version__, profiles
+from . import prefs
 from .curve import CurveEditor
 from .i18n import _
+from .names import profile_name, with_entries
 
 MODES = ("auto", "download", "off")
 KINDS = ("curve", "percent", "rpm")
-
-
-def profile_name(profile):
-    names = {"silent": _("Silent"), "balanced": _("Balanced"),
-             "performance": _("Performance"), "auto": _("Automatic (BIOS)")}
-    return names.get(profile["id"], profile.get("name", ""))
 
 
 def kind_name(kind):
@@ -106,10 +102,12 @@ def icon_button(icon, tooltip, callback, *args):
 
 
 class Window(Adw.ApplicationWindow):
-    def __init__(self, application, client):
+    def __init__(self, application, client, prefs_file=None):
         super().__init__(application=application, title="Fansmith",
                          default_width=820, default_height=760)
         self.client = client
+        self.prefs_file = prefs_file
+        self.tray = None
         self.state = None
         self.shape = None
         self.selected_fan = None
@@ -142,17 +140,37 @@ class Window(Adw.ApplicationWindow):
         self.toasts = Adw.ToastOverlay(child=view)
         self.set_content(self.toasts)
 
-        self.source = GLib.timeout_add_seconds(1, self.refresh)
+        self.source = None
         self.connect("close-request", self._closing)
-        self.refresh()
+        for index, profile_id in enumerate(profiles.BUILTIN, 1):
+            action = Gio.SimpleAction.new(f"profile{index}", None)
+            action.connect("activate", lambda _a, _p, i=profile_id:
+                           self.call("set_profile", profile_id=i))
+            self.add_action(action)
+            application.set_accels_for_action(f"win.profile{index}", [f"<Control>{index}"])
+        self.start_refreshing()
+
+    def start_refreshing(self):
+        if self.source is None:
+            self.source = GLib.timeout_add_seconds(1, self.refresh)
+            self.refresh()
+
+    def quit(self):
+        self.get_application().quit()
 
     def restart(self):
         """Close and start the app again, e.g. to load a new version."""
         self.restart_requested = True
-        self.close()
+        self.quit()
 
     def _closing(self, *_args):
-        GLib.source_remove(self.source)
+        if self.source is not None:
+            GLib.source_remove(self.source)
+            self.source = None
+        if self.tray and self.tray.available:
+            self.set_visible(False)  # stays in the top bar
+            return True
+        self.quit()
         return False
 
     # -- talking to the service --------------------------------------------------------------
@@ -517,21 +535,11 @@ class Window(Adw.ApplicationWindow):
         return group
 
     def save_entries(self, entries, message):
-        """Built-in profiles stay as they are: changing one creates a copy."""
-        active = next(p for p in self.state["profiles"] if p["id"] == self.state["active"])
-        if active["id"] == "auto":
-            data = {"name": _("Manual"), "base": "balanced", "fans": {}}
-        elif active["builtin"]:
-            data = {"name": _("{name} (custom)").format(name=profile_name(active)),
-                    "base": active["id"], "fans": {}}
-        else:
-            data = {"id": active["id"], "name": active["name"], "base": active["base"],
-                    "fans": dict(active["fans"])}
-        data["fans"].update(entries)
+        data = with_entries(self.state, entries)
 
         def saved(profile_id):
             self.dirty = False
-            self.call("set_profile", profile_id=profile_id or active["id"])
+            self.call("set_profile", profile_id=profile_id or data["id"])
             self.toast(message)
 
         self.call("save_profile", saved, data=data)
@@ -764,10 +772,26 @@ class Window(Adw.ApplicationWindow):
         restart = Gtk.Button(label=_("Restart"), valign=Gtk.Align.CENTER)
         restart.connect("clicked", lambda _b: self.restart())
         leave = Gtk.Button(label=_("Quit"), valign=Gtk.Align.CENTER)
-        leave.connect("clicked", lambda _b: self.close())
+        leave.connect("clicked", lambda _b: self.quit())
         row.add_suffix(restart)
         row.add_suffix(leave)
         application.add(row)
+        current = prefs.load(self.prefs_file)
+
+        def change(key, value):
+            prefs.save({**prefs.load(self.prefs_file), key: value}, self.prefs_file)
+
+        application.add(self._combo(
+            _("At login"), [_("Start in the background"), _("Open the window"), _("Do not start")],
+            prefs.LOGIN.index(current["login"]), lambda i: change("login", prefs.LOGIN[i])))
+        icon = Adw.SwitchRow(title=_("Icon in the top bar"),
+                             subtitle=_("Applies after a restart of the app"),
+                             active=current["tray"])
+        icon.connect("notify::active", lambda r, _p: change("tray", r.get_active()))
+        application.add(icon)
+        application.add(Adw.ActionRow(
+            title=_("Keyboard shortcuts"),
+            subtitle=_("Ctrl+1 to Ctrl+6 pick a profile, Ctrl+Q quits")))
         page.add(application)
 
         about = Adw.PreferencesGroup(title=_("Help"))

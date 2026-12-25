@@ -9,28 +9,36 @@ ROLES = ("unknown", "cpu", "pump", "gpu", "case")
 # Lowest duty per role. A CPU fan or pump is never stopped. Fans are controlled without being
 # identified first, so an unknown one gets a floor that is also safe for most pumps.
 FLOORS = {"unknown": 50, "cpu": 30, "pump": 60, "gpu": 30, "case": 20}
-BUILTIN = ("silent", "balanced", "performance", "auto")
+BUILTIN = ("ultra_silent", "silent", "balanced", "performance", "max", "auto")
 FORMAT = "fansmith-profile"
 MAX_PROFILES = 50
 MAX_IMPORT = 64 * 1024
 RPM_RANGE = (100, 10000)
 
 _CPU = {
+    "ultra_silent": [[50, 30], [70, 40], [80, 65], [88, 100]],
+    "max": [[30, 100], [100, 100]],
     "silent": [[40, 30], [60, 40], [75, 65], [85, 100]],
     "balanced": [[40, 40], [60, 55], [70, 75], [80, 100]],
     "performance": [[35, 55], [55, 75], [70, 100]],
 }
 _GPU = {
+    "ultra_silent": [[50, 30], [70, 45], [80, 70], [88, 100]],
+    "max": [[30, 100], [100, 100]],
     "silent": [[40, 30], [60, 45], [75, 70], [85, 100]],
     "balanced": [[40, 40], [60, 60], [70, 80], [80, 100]],
     "performance": [[35, 55], [55, 80], [70, 100]],
 }
 _PUMP = {
+    "ultra_silent": [[50, 60], [75, 80], [85, 100]],
+    "max": [[30, 100], [100, 100]],
     "silent": [[40, 60], [70, 80], [80, 100]],
     "balanced": [[40, 70], [65, 90], [75, 100]],
     "performance": [[30, 100]],
 }
 _CASE = {
+    "ultra_silent": [[50, 20], [65, 25], [75, 50], [88, 100]],
+    "max": [[30, 100], [100, 100]],
     "silent": [[40, 25], [60, 35], [75, 60], [85, 100]],
     "balanced": [[40, 35], [60, 50], [70, 70], [80, 100]],
     "performance": [[35, 50], [55, 70], [70, 100]],

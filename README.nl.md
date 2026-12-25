@@ -13,11 +13,16 @@ Beheer de fans van je computer met profielen op Ubuntu. [English version](README
 ## Mogelijkheden
 
 - Live temperaturen, toerentallen en het actieve profiel
-- Stil, Gebalanceerd, Prestaties en Automatisch (BIOS), plus eigen profielen met import/export
+- Ultrastil, Stil, Gebalanceerd, Prestaties, Maximaal vermogen en Automatisch (BIOS), plus eigen profielen met import/export
 - Een curve per fan met versleepbare punten en zelfgekozen temperatuursensoren
 - Of een vast percentage of doeltoerental, per fan of voor alle fans tegelijk (negeert de
   temperatuur tot de veiligheidsgrens; voor rpm is een toerentalmeting nodig)
 - Rollen (CPU-koeler, pomp, koeling videokaart, kastfan) die de laagste snelheid bepalen
+- Ook via het icoon in de bovenbalk, rechtsklikken op het dock-icoon, Ctrl+1 tot en met Ctrl+6, of
+  een terminal: `fansmith-ctl status`, `fansmith-ctl use silent`, `fansmith-ctl all 60` (koppel die
+  in Instellingen van GNOME aan eigen sneltoetsen)
+- Start bij het inloggen op de achtergrond (aan te passen bij Instellingen); de fans worden al
+  vanaf het opstarten geregeld
 - Engels en Nederlands, volgens de systeemtaal
 - Updates: automatisch installeren, alleen downloaden of helemaal niet
 

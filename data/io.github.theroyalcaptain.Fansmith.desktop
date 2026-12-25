@@ -10,3 +10,29 @@ Categories=Settings;HardwareSettings;
 Keywords=fan;cooling;temperature;
 Keywords[nl]=ventilator;koeling;temperatuur;fan;
 StartupNotify=true
+Actions=ultra;silent;balanced;max;bios;
+
+[Desktop Action ultra]
+Name=Ultra silent
+Name[nl]=Ultrastil
+Exec=fansmith-ctl use ultra_silent
+
+[Desktop Action silent]
+Name=Silent
+Name[nl]=Stil
+Exec=fansmith-ctl use silent
+
+[Desktop Action balanced]
+Name=Balanced
+Name[nl]=Gebalanceerd
+Exec=fansmith-ctl use balanced
+
+[Desktop Action max]
+Name=Max power
+Name[nl]=Maximaal vermogen
+Exec=fansmith-ctl use max
+
+[Desktop Action bios]
+Name=Automatic (BIOS)
+Name[nl]=Automatisch (BIOS)
+Exec=fansmith-ctl use auto
